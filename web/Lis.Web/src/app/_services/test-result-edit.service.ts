@@ -30,4 +30,8 @@ export class TestResultEditService {
   save(request: any): Observable<any> {
     return this.http.put<any>(`${this.baseUrl}`, request);
   }
+
+  preview(request: any): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/preview`, request);
+  }
 }

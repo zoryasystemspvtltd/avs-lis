@@ -126,7 +126,16 @@
     <Compile Include="Reports\ReportDesignFieldCatalog.cs" />
     <Compile Include="TestReportValidationException.cs" />
     <Compile Include="TestResultRangeEvaluator.cs" />
+    <Compile Include="CalculatedParameters\CalculationConstants.cs" />
+    <Compile Include="CalculatedParameters\DecimalRounding.cs" />
+    <Compile Include="CalculatedParameters\FormulaExpression.cs" />
+    <Compile Include="CalculatedParameters\FormulaConfigurationValidator.cs" />
+    <Compile Include="CalculatedParameters\CalculatedParameterEngine.cs" />
+    <Compile Include="CalculatedParameters\CalculatedResultPolicy.cs" />
+    <Compile Include="CalculatedParameters\FormulaLibrary.cs" />
+    <Compile Include="CalculatedFormulaManager.cs" />
     <Compile Include="TestResultEditManager.cs" />
+    <Compile Include="TestResultEditManager.Calculations.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\LIS.DataModel\LIS.DataAccess.csproj">

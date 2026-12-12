@@ -168,6 +168,14 @@
     <Compile Include="Migrations\202609270115000_CommissionSchemaModelSync.Designer.cs">
       <DependentUpon>202609270115000_CommissionSchemaModelSync.cs</DependentUpon>
     </Compile>
+    <Compile Include="Migrations\202612121245000_CalculatedParameterFramework.cs" />
+    <Compile Include="Migrations\202612121245000_CalculatedParameterFramework.Designer.cs">
+      <DependentUpon>202612121245000_CalculatedParameterFramework.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Migrations\202612121400000_CalculatedFormulaLibrary.cs" />
+    <Compile Include="Migrations\202612121400000_CalculatedFormulaLibrary.Designer.cs">
+      <DependentUpon>202612121400000_CalculatedFormulaLibrary.cs</DependentUpon>
+    </Compile>
     <Compile Include="Migrations\Configuration.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Repo\IGenericRepository.cs" />
@@ -258,6 +266,14 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Migrations\202609270115000_CommissionSchemaModelSync.resx">
       <DependentUpon>202609270115000_CommissionSchemaModelSync.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Migrations\202612121245000_CalculatedParameterFramework.resx">
+      <DependentUpon>202612121245000_CalculatedParameterFramework.cs</DependentUpon>
+      <LogicalName>LIS.DataAccess.Migrations.CalculatedParameterFramework.resources</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Migrations\202612121400000_CalculatedFormulaLibrary.resx">
+      <DependentUpon>202612121400000_CalculatedFormulaLibrary.cs</DependentUpon>
+      <LogicalName>LIS.DataAccess.Migrations.CalculatedFormulaLibrary.resources</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

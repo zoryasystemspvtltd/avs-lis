@@ -4,6 +4,7 @@ using LIS.DtoModel.Interfaces;
 using LIS.DtoModel.Models;
 using LIS.DtoModel.Models.TestResultEdit;
 using LIS.Logger;
+using LIS.BusinessLogic.CalculatedParameters;
 using LIS.BusinessLogic.Helper;
 using System;
 using System.Collections.Generic;
@@ -12,7 +13,7 @@ using System.Text;
 
 namespace LIS.BusinessLogic
 {
-    public class TestResultEditManager : ITestResultEditManager
+    public partial class TestResultEditManager : ITestResultEditManager
     {
         private readonly ModuleRepo<TestRequestDetail> requestRepo;
         private readonly ModuleRepo<TestResult> resultRepo;
@@ -377,6 +378,7 @@ namespace LIS.BusinessLogic
             var patient = patientRepo.Get(result.PatientId);
             var existingDetails = detailRepo.Get(d => d.TestResultId == result.Id).ToList();
             var detailsById = existingDetails.ToDictionary(d => d.Id, d => d);
+            var calculatedCodes = CalculatedCodesForTest(testRequest.HISTestCode);
             var auditLog = new StringBuilder();
             var now = OperationalDateTime.GetFacilityNow();
             var editor = identity?.ActivityMember ?? "system";
@@ -387,6 +389,11 @@ namespace LIS.BusinessLogic
                 foreach (var change in request.Parameters)
                 {
                     if (!detailsById.TryGetValue(change.DetailId, out var detail))
+                    {
+                        continue;
+                    }
+
+                    if (IsCalculatedCode(calculatedCodes, detail.HISParamCode) || IsCalculatedCode(calculatedCodes, change.ParameterCode))
                     {
                         continue;
                     }
@@ -415,7 +422,17 @@ namespace LIS.BusinessLogic
                 }
             }
 
-            if (!changed)
+            if (InsertPostedMeasuredRows(request, testRequest, result.Id, calculatedCodes, editor, now, auditLog))
+            {
+                changed = true;
+            }
+
+            if (ApplyCalculatedResults(testRequest, result.Id, editor, now, auditLog))
+            {
+                changed = true;
+            }
+
+            if (!changed && auditLog.Length == 0)
             {
                 return new TestResultEditSaveResult
                 {
@@ -426,17 +443,23 @@ namespace LIS.BusinessLogic
                 };
             }
 
-            result.TechnicianNote = (result.TechnicianNote ?? string.Empty) + auditLog;
-
-            ApplyApprovalReset(testRequest);
-            requestRepo.Update(testRequest);
-
-            if (testRequest.ReportStatus != ReportStatusType.DoctorApproved)
+            if (auditLog.Length > 0)
             {
-                result.AuthorizedBy = null;
-                result.AuthorizationDate = null;
-                result.ReviewedBy = null;
-                result.ReviewDate = null;
+                result.TechnicianNote = (result.TechnicianNote ?? string.Empty) + auditLog;
+            }
+
+            if (changed)
+            {
+                ApplyApprovalReset(testRequest);
+                requestRepo.Update(testRequest);
+
+                if (testRequest.ReportStatus != ReportStatusType.DoctorApproved)
+                {
+                    result.AuthorizedBy = null;
+                    result.AuthorizationDate = null;
+                    result.ReviewedBy = null;
+                    result.ReviewDate = null;
+                }
             }
 
             resultRepo.Update(result);
@@ -458,48 +481,7 @@ namespace LIS.BusinessLogic
             List<HISParameterRangMaster> allRanges,
             bool canEdit)
         {
-            // Sequence-ordered parameter list for this test (Test Parameter Mapping).
-            var orderedParams = ResolveParametersForTest(testCode, allParams);
-            var list = new List<TestResultEditParameterDto>();
-            var sortKeys = new Dictionary<TestResultEditParameterDto, int>();
-            foreach (var detail in details)
-            {
-                var paramMaster = orderedParams.FirstOrDefault(p =>
-                    (p.LISParamCode != null && p.LISParamCode.Equals(detail.LISParamCode, StringComparison.OrdinalIgnoreCase)) ||
-                     p.HISParamCode != null && p.HISParamCode.Equals(detail.LISParamCode, StringComparison.OrdinalIgnoreCase) ||
-                     (detail.HISParamCode != null && p.HISParamCode != null && p.HISParamCode.Equals(detail.HISParamCode, StringComparison.OrdinalIgnoreCase)));
-
-                TestResultRangeEvaluator.Apply(
-                    detail.ParamValue,
-                    paramMaster,
-                    patient,
-                    allRanges,
-                    out var refRange,
-                    out var flag,
-                    out var isAbnormal);
-
-                var dto = new TestResultEditParameterDto
-                {
-                    DetailId = detail.Id,
-                    ParameterCode = paramMaster?.HISParamCode ?? detail.LISParamCode,
-                    ParameterName = paramMaster?.HISParamDescription ?? detail.LISParamCode,
-                    ResultValue = detail.ParamValue,
-                    Unit = !string.IsNullOrWhiteSpace(detail.ParamUnit) ? detail.ParamUnit : paramMaster?.HISParamUnit,
-                    ReferenceRange = refRange,
-                    Flag = flag,
-                    IsAbnormal = isAbnormal,
-                    Method = paramMaster?.HISParamMethod,
-                    IsEditable = canEdit
-                };
-                list.Add(dto);
-                var seqIndex = paramMaster != null ? orderedParams.IndexOf(paramMaster) : int.MaxValue;
-                sortKeys[dto] = seqIndex;
-            }
-
-            return list
-                .OrderBy(p => sortKeys[p])
-                .ThenBy(p => p.ParameterName)
-                .ToList();
+            return ComposeParameterRows(details, testCode, patient, allParams, allRanges, canEdit);
         }
 
         private IList<TestResultEditParameterDto> BuildScaffoldParameters(
@@ -515,35 +497,12 @@ namespace LIS.BusinessLogic
             }
 
             var masters = ResolveParametersForTest(testCode, allParams);
-
-            var list = new List<TestResultEditParameterDto>();
-            foreach (var paramMaster in masters)
+            if (!masters.Any())
             {
-                TestResultRangeEvaluator.Apply(
-                    string.Empty,
-                    paramMaster,
-                    patient,
-                    allRanges,
-                    out var refRange,
-                    out var flag,
-                    out var isAbnormal);
-
-                list.Add(new TestResultEditParameterDto
-                {
-                    DetailId = 0,
-                    ParameterCode = paramMaster.HISParamCode ?? paramMaster.LISParamCode,
-                    ParameterName = paramMaster.HISParamDescription ?? paramMaster.HISParamCode,
-                    ResultValue = string.Empty,
-                    Unit = paramMaster.HISParamUnit,
-                    ReferenceRange = refRange,
-                    Flag = flag,
-                    IsAbnormal = isAbnormal,
-                    Method = paramMaster.HISParamMethod,
-                    IsEditable = canEdit
-                });
+                return new List<TestResultEditParameterDto>();
             }
 
-            return list;
+            return ComposeParameterRows(new List<TestResultDetails>(), testCode, patient, allParams, allRanges, canEdit);
         }
 
         private TestResultEditSaveResult CreateManualResult(TestResultEditSaveRequest request, bool isAdministrator)
@@ -615,8 +574,14 @@ namespace LIS.BusinessLogic
                 resultId = resultRepo.Add(testResult);
             }
 
+            var calculatedCodes = CalculatedCodesForTest(testCode);
             foreach (var change in parameters)
             {
+                if (IsCalculatedCode(calculatedCodes, change.ParameterCode))
+                {
+                    continue;
+                }
+
                 var paramMaster = FindParameterMaster(allParams, testCode, change.ParameterCode);
                 var paramCode = paramMaster?.LISParamCode ?? paramMaster?.HISParamCode ?? change.ParameterCode;
                 if (string.IsNullOrWhiteSpace(paramCode))
@@ -630,6 +595,7 @@ namespace LIS.BusinessLogic
                     HISParamCode = paramMaster?.HISParamCode ?? change.ParameterCode,
                     ParamValue = change.ResultValue.Trim(),
                     ParamUnit = paramMaster?.HISParamUnit,
+                    ResultOrigin = ResultValueOrigin.Manual,
                     TestResultId = resultId,
                     CreatedBy = editor,
                     CreatedOn = auditNow
@@ -643,6 +609,18 @@ namespace LIS.BusinessLogic
             }
 
             requestRepo.Update(testRequest);
+
+            var calculationAudit = new StringBuilder();
+            ApplyCalculatedResults(testRequest, resultId, editor, auditNow, calculationAudit);
+            if (calculationAudit.Length > 0)
+            {
+                var savedResult = resultRepo.Get(resultId);
+                if (savedResult != null)
+                {
+                    savedResult.TechnicianNote = (savedResult.TechnicianNote ?? string.Empty) + calculationAudit;
+                    resultRepo.Update(savedResult);
+                }
+            }
 
             logger.LogInfo(
                 $"TestResultEdit: Manual entry Sample={testRequest.SampleNo} TestRequestId={testRequest.Id} TestResultId={resultId} By={editor}");

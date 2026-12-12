@@ -427,6 +427,53 @@
         </div>
       </div>
       <br />
+      <div class="row">
+        <div class="col-sm-2 col-md-2 col-lg-2 form-grid-stye"><label>Sequence<span class="error">*</span></label></div>
+        <div class="col-sm-4 col-md-4 col-lg-4 form-grid-stye">
+          <input type="number" class="form-control" formControlName="sequence" min="1" />
+        </div>
+      </div>
+      <br />
+      <div class="row">
+        <div class="col-sm-2 col-md-2 col-lg-2 form-grid-stye"><label>Active</label></div>
+        <div class="col-sm-4 col-md-4 col-lg-4 form-grid-stye">
+          <input type="checkbox" formControlName="isActive" />
+        </div>
+      </div>
+      <br />
+      <div class="row">
+        <div class="col-sm-2 col-md-2 col-lg-2 form-grid-stye"><label>Calculated parameter</label></div>
+        <div class="col-sm-4 col-md-4 col-lg-4 form-grid-stye">
+          <input type="checkbox" formControlName="isCalculated" />
+        </div>
+      </div>
+      <br />
+      <ng-container *ngIf="form.get('isCalculated')?.value">
+        <div class="row">
+          <div class="col-sm-2 col-md-2 col-lg-2 form-grid-stye"><label for="formulaVersionId">Formula</label></div>
+          <div class="col-sm-6 col-md-6 col-lg-6 form-grid-stye">
+            <p *ngIf="loadedFormulaExpression && !form.get('formulaVersionId')?.value">
+              Existing formula: {{loadedFormulaReadable || loadedFormulaExpression}}. Choose a saved formula only when replacing this calculation.
+            </p>
+            <select id="formulaVersionId" class="form-control" formControlName="formulaVersionId" *ngIf="compatibleFormulas().length">
+              <option [ngValue]="null">-- Select formula --</option>
+              <option *ngFor="let option of compatibleFormulas()" [ngValue]="option.versionId">
+                {{option.formulaName}} (version {{option.versionNumber}}){{option.selectable === false ? ' — retired' : ''}}
+              </option>
+            </select>
+            <div *ngIf="selectedFormula() as formula">
+              <p>{{formula.readableExpression}}</p>
+              <p>Inputs: <span *ngFor="let input of formula.inputs; let last = last">{{input.name}}<span *ngIf="input.unit"> ({{input.unit}})</span><span *ngIf="!last">, </span></span></p>
+              <p>Decimal places: {{formula.displayDecimalPlaces}}. Rounding: {{roundingLabel(formula.roundingMode)}}.</p>
+            </div>
+            <p *ngIf="!compatibleFormulas().length" class="error">{{formulaGapMessage()}}</p>
+            <p *ngIf="selectedFormula() && formulaMissingMessage(selectedFormula())" class="error">{{formulaMissingMessage(selectedFormula())}}</p>
+            <p *ngIf="formulaUnitWarning()" class="error">{{formulaUnitWarning()}}</p>
+            <a *ngIf="canManageFormulas() && !compatibleFormulas().length" routerLink="/calculated-formulas">Calculated Parameter Formulas</a>
+          </div>
+        </div>
+        <br />
+      </ng-container>
     </ng-container>
 
     <!-- Visit History -->

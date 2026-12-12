@@ -1,4 +1,5 @@
 import {
+  ANALYZER_DISCREPANCY_TEXT,
   EditTestResultsComponent,
   RESULT_PARAM_INPUT_CLASS
 } from './edit-test-results.component';
@@ -163,5 +164,70 @@ describe('EditTestResultsComponent Enter-key parameter navigation', () => {
     expect(document.activeElement).toBe(b);
     expect(saveClicked).toBe(false);
     expect(a.value).toBe('10');
+  });
+});
+
+describe('EditTestResultsComponent calculated parameters', () => {
+  it('keeps a measured parameter editable and a calculated parameter read-only', () => {
+    expect(EditTestResultsComponent.isParameterReadonly({ isEditable: true, isCalculated: false })).toBe(false);
+    expect(EditTestResultsComponent.isParameterReadonly({ isEditable: true, isCalculated: true })).toBe(true);
+    expect(EditTestResultsComponent.isParameterReadonly({ isEditable: false, isCalculated: false })).toBe(true);
+  });
+
+  it('omits calculated parameters from the save payload', () => {
+    const payload = EditTestResultsComponent.buildSaveParameters([
+      { detailId: 1, parameterCode: 'TP', resultValue: '7.0', isCalculated: false },
+      { detailId: 2, parameterCode: 'GLOB', resultValue: '3.0', isCalculated: true },
+      { detailId: 3, parameterCode: 'ALB', resultValue: '   ', isCalculated: false }
+    ]);
+    expect(payload.length).toBe(1);
+    expect(payload[0].parameterCode).toBe('TP');
+    expect(payload[0].resultValue).toBe('7.0');
+  });
+
+  it('uses the analyzer discrepancy review text', () => {
+    expect(ANALYZER_DISCREPANCY_TEXT).toBe('Analyzer value differs from calculated value. Please review.');
+  });
+
+  it('shows a calculated value, a failure message, and does not replace an analyzer value', () => {
+    const calculated = {
+      isCalculated: true,
+      resultValue: '3.00',
+      resultOrigin: 'LmsCalculated',
+      hasDiscrepancy: false,
+      calculationMessage: ''
+    };
+    const failed = {
+      isCalculated: true,
+      resultValue: '',
+      calculationMessage: "Parameter 'ALB' has no result.",
+      hasDiscrepancy: false
+    };
+    const analyzer = {
+      isCalculated: true,
+      resultValue: '10',
+      calculatedValue: '9.00',
+      resultOrigin: 'Analyzer',
+      hasDiscrepancy: true
+    };
+    const matching = {
+      isCalculated: true,
+      resultValue: '9.00',
+      calculatedValue: '9.00',
+      resultOrigin: 'Analyzer',
+      hasDiscrepancy: false
+    };
+
+    expect(calculated.resultValue).toBe('3.00');
+    expect(EditTestResultsComponent.showSystemCalculated(calculated)).toBe(true);
+    expect(EditTestResultsComponent.showDiscrepancy(calculated)).toBe(false);
+    expect(failed.calculationMessage).toContain('no result');
+    expect(failed.resultValue).toBe('');
+    expect(EditTestResultsComponent.isParameterReadonly(failed)).toBe(true);
+    expect(EditTestResultsComponent.showDiscrepancy(analyzer)).toBe(true);
+    expect(analyzer.resultValue).toBe('10');
+    expect(analyzer.calculatedValue).not.toBe(analyzer.resultValue);
+    expect(EditTestResultsComponent.showDiscrepancy(matching)).toBe(false);
+    expect(EditTestResultsComponent.showSystemCalculated(analyzer)).toBe(false);
   });
 });

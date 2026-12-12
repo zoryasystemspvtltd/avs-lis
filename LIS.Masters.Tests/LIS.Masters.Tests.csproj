@@ -104,6 +104,9 @@
     <Compile Include="Validation\NegativeValidationTests.cs" />
     <Compile Include="Reports\SaleInvoiceRegisterReportTests.cs" />
     <Compile Include="Reports\TestResultRangeEvaluatorTests.cs" />
+    <Compile Include="CalculatedParameters\CalculatedParameterEngineTests.cs" />
+    <Compile Include="CalculatedParameters\FormulaLibraryTests.cs" />
+    <Compile Include="Security\CalculatedFormulaMenuTests.cs" />
     <Compile Include="Reports\ReportLayoutConfigurationManagerTests.cs" />
     <Compile Include="Reports\DiagnosticReportPrintSelectionTests.cs" />
     <Compile Include="Reports\ReportTemplateEnginePhase1Tests.cs" />

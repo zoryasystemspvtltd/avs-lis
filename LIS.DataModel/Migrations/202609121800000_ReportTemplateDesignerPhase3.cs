@@ -30,6 +30,8 @@ IF NOT EXISTS (SELECT 1 FROM dbo.ReportTemplateModeSetting WHERE ReportType = N'
 IF NOT EXISTS (SELECT 1 FROM dbo.ReportTemplateModeSetting WHERE ReportType = N'Radiology')
     INSERT INTO dbo.ReportTemplateModeSetting (ReportType, Mode, ModifiedBy, ModifiedOn)
     VALUES (N'Radiology', N'SystemDefault', N'ef-migration', GETUTCDATE());
+");
+            Sql(@"
 UPDATE dbo.ReportTemplate SET TemplateCategory = N'SystemDefault'
 WHERE IsSystemDefault = 1 AND (TemplateCategory IS NULL OR TemplateCategory = N'');
 ");

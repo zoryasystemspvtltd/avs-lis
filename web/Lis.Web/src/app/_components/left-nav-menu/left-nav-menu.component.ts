@@ -175,6 +175,7 @@ export class LeftNavMenuComponent implements OnInit {
       || this.hasMenu('Masters', 'masters.corporate')
       || this.hasMenu('Masters', 'masters.parameter')
       || this.hasMenu('Masters', 'masters.testParamMapping')
+      || this.hasMenu('CalculatedParameterFormulas', 'masters.calculatedFormula')
       || this.hasMenu('Masters', 'masters.analyzerParamMapping')
       || this.hasMenu('Masters', 'masters.parameterRange');
   }

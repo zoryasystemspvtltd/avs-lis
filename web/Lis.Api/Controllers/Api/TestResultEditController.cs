@@ -95,5 +95,21 @@ namespace Lis.Api.Controllers.Api
                 return BadRequest(ex.Message);
             }
         }
+
+        [HttpPost]
+        [Route("preview")]
+        [QAuthorize(ModuleName = "Reports", AlternateModuleName = "Samples", ModulePermissionTypes = SaveTestResultsPermission)]
+        public IHttpActionResult Preview(TestResultEditPreviewRequest request)
+        {
+            try
+            {
+                return Ok(manager.Preview(request));
+            }
+            catch (Exception ex)
+            {
+                logger.LogException(ex);
+                return BadRequest(ex.Message);
+            }
+        }
     }
 }

@@ -1,3 +1,4 @@
+using LIS.BusinessLogic.CalculatedParameters;
 using LIS.DataAccess.Repo;
 using LIS.DtoModel;
 using LIS.DtoModel.Interfaces;
@@ -637,12 +638,16 @@ namespace LIS.BusinessLogic
     {
         private readonly ModuleRepo<HisTestMaster> testRepo;
         private readonly ModuleRepo<HISParameterMaster> parameterRepo;
+        private readonly ModuleRepo<CalculatedFormula> formulaRepo;
+        private readonly ModuleRepo<CalculatedFormulaVersion> formulaVersionRepo;
 
         public TestParameterMappingCrudManager(ILogger logger, IModuleIdentity identity, GenericUnitOfWork uow)
             : base(logger, identity, uow, x => x.HISTestCode, x => x.HISParamCode, x => x.IsActive, "HISTestCode")
         {
             testRepo = new ModuleRepo<HisTestMaster>(logger, identity, uow);
             parameterRepo = new ModuleRepo<HISParameterMaster>(logger, identity, uow);
+            formulaRepo = new ModuleRepo<CalculatedFormula>(logger, identity, uow);
+            formulaVersionRepo = new ModuleRepo<CalculatedFormulaVersion>(logger, identity, uow);
         }
 
         public new long Add(TestParameterMappingMaster item)
@@ -658,6 +663,8 @@ namespace LIS.BusinessLogic
             }
 
             ValidateSequence(item);
+            PrepareFormula(item);
+            FormulaConfigurationValidator.Apply(item, MappingsForTest(item.HisTestId), parameterRepo.Get().ToList());
 
             if (ExistsDuplicate(item, null))
             {
@@ -672,6 +679,8 @@ namespace LIS.BusinessLogic
         public new void Update(TestParameterMappingMaster item)
         {
             ValidateSequence(item);
+            PrepareFormula(item);
+            FormulaConfigurationValidator.Apply(item, MappingsForTest(item.HisTestId), parameterRepo.Get().ToList());
 
             if (ExistsDuplicate(item, item.Id))
             {
@@ -734,6 +743,36 @@ namespace LIS.BusinessLogic
             return result;
         }
 
+        private void PrepareFormula(TestParameterMappingMaster item)
+        {
+            CalculatedFormula formula = null;
+            CalculatedFormulaVersion version = null;
+            if (item.FormulaVersionId.HasValue && item.FormulaVersionId.Value > 0)
+            {
+                version = UnitOfWork.Context.Set<CalculatedFormulaVersion>()
+                    .AsNoTracking()
+                    .FirstOrDefault(v => v.Id == item.FormulaVersionId.Value);
+                if (version == null)
+                {
+                    throw new InvalidOperationException("The selected formula version was not found.");
+                }
+
+                formula = UnitOfWork.Context.Set<CalculatedFormula>()
+                    .AsNoTracking()
+                    .FirstOrDefault(f => f.Id == version.FormulaId);
+            }
+
+            TestParameterMappingMaster existing = null;
+            if (item.Id > 0)
+            {
+                existing = UnitOfWork.Context.Set<TestParameterMappingMaster>()
+                    .AsNoTracking()
+                    .FirstOrDefault(m => m.Id == item.Id);
+            }
+
+            FormulaLibrary.ApplyToMapping(item, existing, formula, version);
+        }
+
         private static void ValidateSequence(TestParameterMappingMaster item)
         {
             if (item == null)
@@ -745,6 +784,19 @@ namespace LIS.BusinessLogic
             {
                 throw new InvalidOperationException("Sequence must be greater than zero.");
             }
+        }
+
+        private List<TestParameterMappingMaster> MappingsForTest(int hisTestId)
+        {
+            if (hisTestId <= 0)
+            {
+                return new List<TestParameterMappingMaster>();
+            }
+
+            return UnitOfWork.Context.Set<TestParameterMappingMaster>()
+                .AsNoTracking()
+                .Where(m => m.HisTestId == hisTestId)
+                .ToList();
         }
 
         public override TestParameterMappingMaster GetById(int id)
@@ -774,6 +826,22 @@ namespace LIS.BusinessLogic
                 {
                     item.HISParamCode = param.HISParamCode;
                     item.HISParamDescription = param.HISParamDescription;
+                }
+
+                item.FormulaReadableExpression = FormulaLibrary.ToReadable(item.FormulaExpression, parameters.Values.ToList());
+                if (item.FormulaVersionId.HasValue && item.FormulaVersionId.Value > 0)
+                {
+                    var version = formulaVersionRepo.Get(item.FormulaVersionId.Value);
+                    if (version != null)
+                    {
+                        item.FormulaVersionNumber = version.VersionNumber;
+                        var formula = formulaRepo.Get(version.FormulaId);
+                        if (formula != null)
+                        {
+                            item.FormulaName = formula.Name;
+                            item.FormulaStatus = formula.Status;
+                        }
+                    }
                 }
             }
         }

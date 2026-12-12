@@ -5,6 +5,29 @@
 .edit-test-results-page .input-sm {
   min-width: 100px;
 }
+
+.edit-test-results-page .result-value-cell {
+  display: flex;
+  align-items: center;
+}
+
+.edit-test-results-page .calculated-result {
+  background-color: #f7f7f7;
+}
+
+.edit-test-results-page .calc-discrepancy-mark {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 6px;
+  background: #d9534f;
+  flex: 0 0 auto;
+}
+
+.edit-test-results-page .calc-note {
+  margin-top: 4px;
+  font-size: 12px;
+}
 .edit-test-results-page {
     padding: 5px 10px;
     max-width: 100%;

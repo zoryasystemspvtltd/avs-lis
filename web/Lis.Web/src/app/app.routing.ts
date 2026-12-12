@@ -24,6 +24,7 @@ import { TestDetailsComponent } from './LIS/testMaster/test-details/test-details
 import { TestCreateComponent } from './LIS/testMaster/test-create/test-create.component';
 import { TestEditComponent } from './LIS/testMaster/test-edit/test-edit.component';
 import { MasterListComponent, MasterFormComponent, SaleInvoiceFormComponent, TestProfileFormComponent, TestProfileViewComponent } from './masters';
+import { CalculatedFormulasComponent } from './masters/calculated-formulas/calculated-formulas.component';
 import { SaleInvoiceRegisterComponent, TestBookingRegisterComponent, TestReportComponent, FddReportComponent, RadiologyReportPrintComponent, CommissionReportComponent } from './reports';
 import { CommissionPayoutComponent } from './commission/commission-payout.component';
 import { CommissionPayoutMemoComponent } from './commission/commission-payout-memo.component';
@@ -183,7 +184,8 @@ const LOOKUP_FIELDS = {
   ],
   testParameter: [
     { name: 'sequence', label: 'Sequence', type: 'number', required: true, min: 1 },
-    { name: 'isActive', label: 'Active', type: 'checkbox' }
+    { name: 'isActive', label: 'Active', type: 'checkbox' },
+    { name: 'isCalculated', label: 'Calculated parameter', type: 'checkbox' }
   ]
 };
 
@@ -334,6 +336,10 @@ const appRoutes: Routes = [
     { path: 'test-parameters', component: MasterListComponent, data: { masterKey: 'testParameter' }, canActivate: ROUTE_GUARDS },
     { path: 'test-parameters/create', component: MasterFormComponent, data: { apiName: 'TestParameterMappingMaster', returnUrl: '/test-parameters', title: 'Test Parameter Mapping', fields: LOOKUP_FIELDS.testParameter }, canActivate: ROUTE_GUARDS },
     { path: 'test-parameters/:id', component: MasterFormComponent, data: { apiName: 'TestParameterMappingMaster', returnUrl: '/test-parameters', title: 'Test Parameter Mapping', fields: LOOKUP_FIELDS.testParameter }, canActivate: ROUTE_GUARDS },
+    { path: 'calculated-formulas', component: CalculatedFormulasComponent, canActivate: ROUTE_GUARDS },
+    { path: 'calculated-formulas/create', component: CalculatedFormulasComponent, canActivate: ROUTE_GUARDS },
+    { path: 'calculated-formulas/:id/revise', component: CalculatedFormulasComponent, canActivate: ROUTE_GUARDS },
+    { path: 'calculated-formulas/:id', component: CalculatedFormulasComponent, canActivate: ROUTE_GUARDS },
 
     { path: 'patient-master', component: MasterListComponent, data: { masterKey: 'patientMaster' }, canActivate: ROUTE_GUARDS },
     { path: 'patient-master/create', component: MasterFormComponent, data: { apiName: 'PatientMaster', returnUrl: '/patient-master', title: 'Patient', fields: LOOKUP_FIELDS.patient }, canActivate: ROUTE_GUARDS },

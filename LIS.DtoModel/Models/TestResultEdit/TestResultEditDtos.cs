@@ -67,6 +67,13 @@ namespace LIS.DtoModel.Models.TestResultEdit
         public bool IsAbnormal { get; set; }
         public string Method { get; set; }
         public bool IsEditable { get; set; }
+        public bool IsCalculated { get; set; }
+        public string CalculatedValue { get; set; }
+        public string CalculationStatus { get; set; }
+        public string CalculationMessage { get; set; }
+        public string FormulaSnapshot { get; set; }
+        public string ResultOrigin { get; set; }
+        public bool HasDiscrepancy { get; set; }
     }
 
     public class TestResultEditSaveRequest
@@ -91,5 +98,19 @@ namespace LIS.DtoModel.Models.TestResultEdit
         public string Message { get; set; }
         public int ReportStatus { get; set; }
         public string ReportStatusLabel { get; set; }
+    }
+
+    /// <summary>In-memory calculation request. Nothing is persisted.</summary>
+    public class TestResultEditPreviewRequest
+    {
+        public long TestResultId { get; set; }
+        public long TestRequestId { get; set; }
+        public IList<TestResultEditParameterSaveDto> Parameters { get; set; }
+    }
+
+    public class TestResultEditPreviewResult
+    {
+        public long TestRequestId { get; set; }
+        public IList<TestResultEditParameterDto> Parameters { get; set; }
     }
 }

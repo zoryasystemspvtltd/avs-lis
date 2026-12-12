@@ -86,6 +86,7 @@ export const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   { pattern: /^\/test-profiles(?:\/|$)/, modules: ['Masters'], menuKey: 'MASTER_TESTPROFILE' },
   { pattern: /^\/his-parameters(?:\/|$)/, modules: ['Masters'], menuKey: 'MASTER_PARAMETER' },
   { pattern: /^\/test-parameters(?:\/|$)/, modules: ['Masters'], menuKey: 'MASTER_TEST_PARAM_MAPPING' },
+  { pattern: /^\/calculated-formulas(?:\/|$)/, modules: ['CalculatedParameterFormulas'], menuKey: 'MASTER_CALCULATED_FORMULA' },
   { pattern: /^\/test-mappings(?:\/|$)/, modules: ['Masters'], menuKey: 'MASTER_ANALYZER_PARAM_MAPPING' },
   { pattern: /^\/his-parameter-ranges(?:\/|$)/, modules: ['Masters'], menuKey: 'MASTER_PARAMETER_RANGE' },
   { pattern: /^\/parameters(?:\/|$)/, modules: ['Equipments'] }

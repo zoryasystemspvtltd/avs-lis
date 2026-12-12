@@ -1,0 +1,199 @@
+<div class="container-fluid">
+  <h3>Calculated Parameter Formulas</h3>
+
+  <div *ngIf="mode === 'list'">
+    <div class="row" style="margin-bottom: 12px;">
+      <div class="col-sm-6">
+        <label for="formulaSearch">Search</label>
+        <input id="formulaSearch" class="form-control" [(ngModel)]="search" (ngModelChange)="applyFilter()"
+          placeholder="Formula name, output parameter, version, or status" />
+      </div>
+      <div class="col-sm-6" style="padding-top: 24px;">
+        <a class="btn btn-primary" routerLink="/calculated-formulas/create">Create formula</a>
+      </div>
+    </div>
+    <p *ngIf="loading">Loading formulas...</p>
+    <table class="table table-bordered qtable" *ngIf="!loading">
+      <thead>
+        <tr>
+          <th>Formula name</th>
+          <th>Output parameter</th>
+          <th>Version</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let row of filtered">
+          <td>{{row.name}}</td>
+          <td>{{row.outputParameterName}}<span *ngIf="row.outputUnit"> ({{row.outputUnit}})</span></td>
+          <td>{{row.versionNumber}}</td>
+          <td>{{row.status}}</td>
+          <td>
+            <a [routerLink]="['/calculated-formulas', row.id]">View</a>
+            <a *ngIf="row.status === 'Active'" [routerLink]="['/calculated-formulas', row.id, 'revise']" style="margin-left: 8px;">Create revision</a>
+          </td>
+        </tr>
+        <tr *ngIf="!filtered.length">
+          <td colspan="5">No formulas match this search.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div *ngIf="mode === 'view' && detail">
+    <p><a routerLink="/calculated-formulas">Back to formulas</a></p>
+    <p><strong>{{detail.name}}</strong> — {{detail.outputParameterName}}<span *ngIf="detail.outputUnit"> ({{detail.outputUnit}})</span></p>
+    <p>Status: {{detail.status}}</p>
+    <p>
+      <a class="btn btn-primary" *ngIf="detail.status === 'Active'" [routerLink]="['/calculated-formulas', detail.id, 'revise']">Create revision</a>
+      <button type="button" class="btn btn-warning" *ngIf="detail.status === 'Active'" (click)="retireFormula()">Retire formula</button>
+    </p>
+    <table class="table table-bordered qtable">
+      <thead>
+        <tr>
+          <th>Version</th>
+          <th>Expression</th>
+          <th>Inputs</th>
+          <th>Decimal places</th>
+          <th>Rounding</th>
+          <th>Status</th>
+          <th>Used by mappings</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let version of detail.versions">
+          <td>{{version.versionNumber}}</td>
+          <td>
+            {{version.readableExpression}}
+            <div class="text-muted">{{version.formulaExpression}}</div>
+          </td>
+          <td>
+            <span *ngFor="let input of version.inputs; let last = last">
+              {{input.name}}<span *ngIf="input.unit"> ({{input.unit}})</span><span *ngIf="!last">, </span>
+            </span>
+          </td>
+          <td>{{version.displayDecimalPlaces}}</td>
+          <td>{{roundingLabel(version.roundingMode)}}</td>
+          <td>{{version.status}}</td>
+          <td>{{version.usedByMappings}}</td>
+          <td>
+            <button type="button" class="btn btn-default btn-sm" *ngIf="version.status === 'Active'" (click)="retireVersion(version)">Retire version</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div *ngIf="mode === 'create' || mode === 'revise'">
+    <p><a routerLink="/calculated-formulas">Back to formulas</a></p>
+    <div class="row">
+      <div class="col-sm-2 form-grid-stye"><label for="formulaName">Formula name<span class="error">*</span></label></div>
+      <div class="col-sm-4 form-grid-stye">
+        <input id="formulaName" class="form-control" [(ngModel)]="name" [readonly]="mode === 'revise'" />
+      </div>
+    </div>
+    <br />
+    <div class="row">
+      <div class="col-sm-2 form-grid-stye"><label for="outputParameter">Output parameter<span class="error">*</span></label></div>
+      <div class="col-sm-4 form-grid-stye">
+        <select id="outputParameter" class="form-control" [(ngModel)]="outputParameterId" [disabled]="mode === 'revise'" (change)="onOutputChanged()">
+          <option [ngValue]="null">-- Select parameter --</option>
+          <option *ngFor="let parameter of parameters" [ngValue]="parameter.id">{{parameter.label}}</option>
+        </select>
+      </div>
+    </div>
+    <br />
+    <div class="row">
+      <div class="col-sm-2 form-grid-stye"><label>Expression</label></div>
+      <div class="col-sm-8 form-grid-stye">
+        <div class="form-control" tabindex="0" role="listbox" aria-label="Formula expression"
+          (keydown)="onExpressionKey($event)" style="height: auto; min-height: 38px;">
+          <button type="button" *ngFor="let term of terms; let i = index" role="option"
+            [attr.aria-selected]="selectedIndex === i" (click)="selectTerm(i)"
+            [class.btn-primary]="selectedIndex === i" class="btn btn-default btn-sm" style="margin: 2px;">
+            {{termLabel(term)}}
+          </button>
+          <span *ngIf="!terms.length" class="text-muted">Add parameters, numbers, and operators.</span>
+        </div>
+        <p style="margin-top: 8px;"><strong>{{readableExpression() || 'The expression will appear here.'}}</strong></p>
+        <p class="text-muted" *ngIf="preview?.expression">Technical expression: {{preview.expression}}</p>
+      </div>
+    </div>
+    <br />
+    <div class="row">
+      <div class="col-sm-2 form-grid-stye"><label for="pendingParameter">Add parameter</label></div>
+      <div class="col-sm-4 form-grid-stye">
+        <select id="pendingParameter" class="form-control" [(ngModel)]="pendingParameterId">
+          <option [ngValue]="null">-- Select parameter --</option>
+          <option *ngFor="let parameter of inputChoices()" [ngValue]="parameter.id">{{parameter.label}}</option>
+        </select>
+      </div>
+      <div class="col-sm-4 form-grid-stye">
+        <button type="button" class="btn btn-default" (click)="addParameter(false)">Add parameter</button>
+        <button type="button" class="btn btn-default" (click)="addParameter(true)">Replace</button>
+      </div>
+    </div>
+    <br />
+    <div class="row">
+      <div class="col-sm-2 form-grid-stye"><label for="pendingNumber">Add number</label></div>
+      <div class="col-sm-4 form-grid-stye">
+        <input id="pendingNumber" class="form-control" [(ngModel)]="pendingNumber" />
+      </div>
+      <div class="col-sm-4 form-grid-stye">
+        <button type="button" class="btn btn-default" (click)="addNumber(false)">Add number</button>
+        <button type="button" class="btn btn-default" (click)="addNumber(true)">Replace</button>
+      </div>
+    </div>
+    <br />
+    <div class="row">
+      <div class="col-sm-2 form-grid-stye"><label>Operators</label></div>
+      <div class="col-sm-8 form-grid-stye">
+        <button type="button" class="btn btn-default" aria-label="Add addition" (click)="addOperator('+', false)">+</button>
+        <button type="button" class="btn btn-default" aria-label="Add subtraction" (click)="addOperator('-', false)">−</button>
+        <button type="button" class="btn btn-default" aria-label="Add multiplication" (click)="addOperator('*', false)">×</button>
+        <button type="button" class="btn btn-default" aria-label="Add division" (click)="addOperator('/', false)">÷</button>
+        <button type="button" class="btn btn-default" aria-label="Replace selected term with addition" (click)="addOperator('+', true)">Replace +</button>
+        <button type="button" class="btn btn-default" aria-label="Replace selected term with subtraction" (click)="addOperator('-', true)">Replace −</button>
+        <button type="button" class="btn btn-default" aria-label="Replace selected term with multiplication" (click)="addOperator('*', true)">Replace ×</button>
+        <button type="button" class="btn btn-default" aria-label="Replace selected term with division" (click)="addOperator('/', true)">Replace ÷</button>
+        <button type="button" class="btn btn-default" aria-label="Add opening parenthesis" (click)="addParen('OpenParen', false)">(</button>
+        <button type="button" class="btn btn-default" aria-label="Add closing parenthesis" (click)="addParen('CloseParen', false)">)</button>
+        <button type="button" class="btn btn-default" aria-label="Replace selected term with opening parenthesis" (click)="addParen('OpenParen', true)">Replace (</button>
+        <button type="button" class="btn btn-default" aria-label="Replace selected term with closing parenthesis" (click)="addParen('CloseParen', true)">Replace )</button>
+        <button type="button" class="btn btn-default" (click)="removeSelected()">Remove</button>
+      </div>
+    </div>
+    <br />
+    <div class="row">
+      <div class="col-sm-2 form-grid-stye"><label for="decimalPlaces">Decimal places</label></div>
+      <div class="col-sm-2 form-grid-stye">
+        <input id="decimalPlaces" type="number" min="0" max="10" class="form-control" [(ngModel)]="decimalPlaces" />
+      </div>
+      <div class="col-sm-2 form-grid-stye"><label for="roundingMode">Rounding</label></div>
+      <div class="col-sm-3 form-grid-stye">
+        <select id="roundingMode" class="form-control" [(ngModel)]="roundingMode">
+          <option *ngFor="let mode of roundingModes" [value]="mode.value">{{mode.label}}</option>
+        </select>
+      </div>
+    </div>
+    <br />
+    <div *ngIf="samples.length">
+      <h4>Test calculation</h4>
+      <div class="row" *ngFor="let sample of samples">
+        <div class="col-sm-2 form-grid-stye"><label>{{sample.name}}</label></div>
+        <div class="col-sm-3 form-grid-stye">
+          <input class="form-control" [(ngModel)]="sample.value" [attr.aria-label]="sample.name + ' sample value'" />
+        </div>
+      </div>
+      <br />
+      <button type="button" class="btn btn-default" (click)="testCalculation()">Test calculation</button>
+      <p *ngIf="preview?.success"><strong>Result: {{preview.displayValue}}</strong></p>
+      <p *ngIf="preview && preview.success === false" class="error">{{preview.message}}</p>
+    </div>
+    <br />
+    <button type="button" class="btn btn-primary" [disabled]="loading" (click)="save()">Save</button>
+    <a class="btn btn-default" routerLink="/calculated-formulas">Cancel</a>
+  </div>
+</div>

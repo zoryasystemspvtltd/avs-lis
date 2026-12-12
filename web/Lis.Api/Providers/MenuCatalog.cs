@@ -56,6 +56,7 @@ namespace Lis.Api.Providers
             M("MASTER_CORPORATE", "Masters", "Masters", "Corporate", "/corporates", 110),
             M("MASTER_PARAMETER", "Masters", "Masters", "Parameter Master", "/his-parameters", 120),
             M("MASTER_TEST_PARAM_MAPPING", "Masters", "Masters", "Test Parameter Mapping", "/test-parameters", 130),
+            M("MASTER_CALCULATED_FORMULA", "CalculatedParameterFormulas", "Masters", "Calculated Parameter Formulas", "/calculated-formulas", 131),
             M("MASTER_ANALYZER_PARAM_MAPPING", "Masters", "Masters", "Analyzer Parameter Mapping", "/test-mappings", 140),
             M("MASTER_PARAMETER_RANGE", "Masters", "Masters", "Parameter Range", "/his-parameter-ranges", 150),
 
@@ -122,6 +123,7 @@ namespace Lis.Api.Providers
             { "masters.corporate", "MASTER_CORPORATE" },
             { "masters.parameter", "MASTER_PARAMETER" },
             { "masters.testParamMapping", "MASTER_TEST_PARAM_MAPPING" },
+            { "masters.calculatedFormula", "MASTER_CALCULATED_FORMULA" },
             { "masters.analyzerParamMapping", "MASTER_ANALYZER_PARAM_MAPPING" },
             { "masters.parameterRange", "MASTER_PARAMETER_RANGE" },
             { "transaction.patientDetails", "TRANSACTION_PATIENT" },

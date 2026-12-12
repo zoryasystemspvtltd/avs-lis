@@ -36,6 +36,9 @@ namespace LIS.DataAccess
         public virtual DbSet<EquipmentMaster> EquipmentMaster { get; set; }
         public virtual DbSet<TestMappingMaster> TestMappingMaster { get; set; }
         public virtual DbSet<TestParameterMappingMaster> TestParameterMappingMaster { get; set; }
+        public virtual DbSet<CalculatedFormula> CalculatedFormula { get; set; }
+        public virtual DbSet<CalculatedFormulaVersion> CalculatedFormulaVersion { get; set; }
+        public virtual DbSet<CalculatedFormulaInput> CalculatedFormulaInput { get; set; }
         public virtual DbSet<EquipmentHeartBeat> EquipmentHeartBeat { get; set; }
         public virtual DbSet<Departments> Department { get; set; }
 

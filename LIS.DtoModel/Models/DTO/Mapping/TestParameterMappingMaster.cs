@@ -34,6 +34,42 @@ namespace LIS.DtoModel.Models
         [JsonProperty("sequence")]
         public int Sequence { get; set; }
 
+        /// <summary>When true, this test parameter is calculated by the server. Existing rows stay false.</summary>
+        [JsonProperty("isCalculated")]
+        public bool IsCalculated { get; set; }
+
+        /// <summary>Pathologist-supplied expression. Null unless <see cref="IsCalculated"/> is true.</summary>
+        [JsonProperty("formulaExpression")]
+        public string FormulaExpression { get; set; }
+
+        /// <summary>Laboratory-configured display scale. Null unless calculated. No clinical default is applied in code.</summary>
+        [JsonProperty("displayDecimalPlaces")]
+        public int? DisplayDecimalPlaces { get; set; }
+
+        /// <summary>One of the supported decimal rounding mode names. Null unless calculated.</summary>
+        [JsonProperty("roundingMode")]
+        public string RoundingMode { get; set; }
+
+        /// <summary>Library version copied onto this mapping. Null for a measured mapping or a calculated mapping saved before the library.</summary>
+        [JsonProperty("formulaVersionId")]
+        public int? FormulaVersionId { get; set; }
+
+        [NotMapped]
+        [JsonProperty("formulaReadableExpression")]
+        public string FormulaReadableExpression { get; set; }
+
+        [NotMapped]
+        [JsonProperty("formulaName")]
+        public string FormulaName { get; set; }
+
+        [NotMapped]
+        [JsonProperty("formulaVersionNumber")]
+        public int? FormulaVersionNumber { get; set; }
+
+        [NotMapped]
+        [JsonProperty("formulaStatus")]
+        public string FormulaStatus { get; set; }
+
         public string CreatedBy { get; set; }
         public DateTime CreatedOn { get; set; }
 

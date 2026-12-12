@@ -3,7 +3,9 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { AlertService, MasterService } from '../../_services';
+import { AlertService, AuthenticationService, MasterService } from '../../_services';
+import { CalculatedFormulaService } from '../../_services/calculated-formula.service';
+import { hasMenuAccess } from '../../_guards/permission.util';
 import { extractApiError } from '../../_helpers/api-error';
 
 @Component({
@@ -48,13 +50,19 @@ export class MasterFormComponent implements OnInit {
   visitHistoryLoading = false;
   visitStarting = false;
   commissionRateLocked = false;
+  formulaChoices: any[] = [];
+  loadedFormulaExpression = '';
+  loadedFormulaReadable = '';
+  private formulaContextKey = '';
 
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private fb: FormBuilder,
     private masterService: MasterService,
-    private alertService: AlertService) { }
+    private alertService: AlertService,
+    private formulaService: CalculatedFormulaService,
+    private authenticationService: AuthenticationService) { }
 
   ngOnInit() {
     this.apiName = this.route.snapshot.data['apiName'];
@@ -83,6 +91,8 @@ export class MasterFormComponent implements OnInit {
       group['hisParameterId'] = [null, Validators.required];
       group['hisTestPicker'] = [null, Validators.required];
       group['hisParameterPicker'] = [null, Validators.required];
+      group['isCalculated'] = [false];
+      group['formulaVersionId'] = [null];
     }
     if (this.apiName === 'HisParameterRangeMaster') {
       group['hisParameterId'] = [null, Validators.required];
@@ -111,6 +121,17 @@ export class MasterFormComponent implements OnInit {
       });
     });
     this.form = this.fb.group(group);
+    if (this.apiName === 'TestParameterMappingMaster') {
+      this.syncCalculatedValidators();
+      this.form.get('isCalculated').valueChanges.subscribe(calculated => {
+        this.syncCalculatedValidators();
+        if (!calculated) {
+          this.form.patchValue({ formulaVersionId: null }, { emitEvent: false });
+        } else {
+          this.loadFormulaChoices();
+        }
+      });
+    }
 
     if (this.apiName === 'TestRate') {
       this.loadTestRateLookups();
@@ -278,7 +299,213 @@ export class MasterFormComponent implements OnInit {
     if (this.apiName === 'TestRate') {
       return this.fields.filter(f => f.name !== 'taxPercent');
     }
+    if (this.apiName === 'TestParameterMappingMaster') {
+      return [];
+    }
     return this.fields;
+  }
+
+  syncCalculatedValidators() {
+    if (this.apiName !== 'TestParameterMappingMaster' || !this.form) {
+      return;
+    }
+    const calculated = !!this.form.get('isCalculated')?.value;
+    ['formulaExpression', 'displayDecimalPlaces', 'roundingMode'].forEach(name => {
+      const control = this.form.get(name);
+      if (!control) {
+        return;
+      }
+      if (!calculated) {
+        control.clearValidators();
+      } else if (name === 'displayDecimalPlaces') {
+        control.setValidators([Validators.required, Validators.min(0), Validators.max(10)]);
+      } else {
+        control.setValidators([Validators.required]);
+      }
+      control.updateValueAndValidity({ emitEvent: false });
+    });
+  }
+
+  canManageFormulas(): boolean {
+    return hasMenuAccess(
+      this.authenticationService.currentUserValue,
+      'CalculatedParameterFormulas',
+      'MASTER_CALCULATED_FORMULA');
+  }
+
+  selectedFormula(): any {
+    const versionId = +(this.form?.get('formulaVersionId')?.value || 0);
+    return (this.formulaChoices || []).find(option => +option.versionId === versionId) || null;
+  }
+
+  compatibleFormulas(): any[] {
+    return (this.formulaChoices || []).filter(option => !this.formulaMissingMessage(option));
+  }
+
+  formulaSaveMessage(): string {
+    if (!this.form?.get('isCalculated')?.value) {
+      return '';
+    }
+    const selected = this.selectedFormula();
+    if (selected) {
+      return this.formulaMissingMessage(selected);
+    }
+    if (this.id && this.loadedFormulaExpression && !+(this.form.get('formulaVersionId')?.value || 0)) {
+      return '';
+    }
+    return this.formulaGapMessage();
+  }
+
+  formulaGapMessage(): string {
+    const parameterName = this.selectedParameterName() || 'this parameter';
+    if (!+(this.form?.get('hisParameterPicker')?.value || 0)) {
+      return 'Choose the output parameter before selecting a formula.';
+    }
+    if (!this.formulaChoices.length) {
+      return 'No saved formula calculates ' + parameterName + '.';
+    }
+    const notes = this.formulaChoices
+      .map(option => {
+        const missing = this.formulaMissingMessage(option);
+        return missing ? option.formulaName + ': ' + missing : '';
+      })
+      .filter(text => !!text);
+    if (notes.length) {
+      return notes.join(' ');
+    }
+    return 'Select a calculated parameter formula.';
+  }
+
+  formulaMissingMessage(option: any): string {
+    if (!option) {
+      return '';
+    }
+    const testId = +(this.form?.get('hisTestPicker')?.value || this.form?.get('hisTestId')?.value || 0);
+    const messages = (option.inputs || []).map(input => {
+      const row = (this.existingTestParameterMappings || []).find(mapping =>
+        +(mapping.hisTestId ?? mapping.HisTestId) === testId
+        && +(mapping.hisParameterId ?? mapping.HisParameterId) === +input.parameterId);
+      const name = input.name || 'A parameter';
+      if (!row) {
+        return name + ' is not mapped to this test.';
+      }
+      if (row.isActive === false || row.IsActive === false) {
+        return name + ' is inactive on this test.';
+      }
+      return '';
+    }).filter(text => !!text);
+    return messages.join(' ');
+  }
+
+  formulaUnitWarning(): string {
+    if (!this.form?.get('isCalculated')?.value) {
+      return '';
+    }
+    const parts: { name: string, unit: string }[] = [];
+    const add = (name: string, unit: string) => {
+      const value = (unit || '').trim();
+      if (!value) {
+        return;
+      }
+      if (!parts.some(part => part.unit === value && part.name === name)) {
+        parts.push({ name: name || 'Parameter', unit: value });
+      }
+    };
+    add(this.selectedParameterName(), this.selectedParameterUnit());
+    const selected = this.selectedFormula();
+    if (selected) {
+      (selected.inputs || []).forEach(input => add(input.name, input.unit));
+    } else {
+      this.formulaReferenceParameters().forEach(parameter => add(parameter.name, parameter.unit));
+    }
+    const units = parts.map(part => part.unit).filter((unit, index, all) => all.indexOf(unit) === index);
+    if (units.length < 2) {
+      return '';
+    }
+    const detail = parts.map(part => part.name + ' (' + part.unit + ')').join(', ');
+    return detail + ' use different units. Confirm compatibility with the Pathologist. This system does not convert units.';
+  }
+
+  roundingLabel(mode: string): string {
+    const labels = {
+      AwayFromZero: 'Away from zero',
+      ToEven: 'To even',
+      TowardZero: 'Toward zero',
+      TowardPositive: 'Toward positive',
+      TowardNegative: 'Toward negative'
+    };
+    return labels[mode] || mode || '';
+  }
+
+  private loadFormulaChoices() {
+    if (this.apiName !== 'TestParameterMappingMaster' || !this.form?.get('isCalculated')?.value) {
+      return;
+    }
+    const parameterId = +(this.form.get('hisParameterPicker')?.value || 0);
+    if (!parameterId) {
+      this.formulaChoices = [];
+      return;
+    }
+    const includeVersionId = +(this.form.get('formulaVersionId')?.value || 0) || null;
+    this.formulaService.options(parameterId, includeVersionId).subscribe(
+      rows => {
+        this.formulaChoices = rows || [];
+        const current = +(this.form.get('formulaVersionId')?.value || 0);
+        const compatible = this.compatibleFormulas().filter(option => option.selectable !== false);
+        const keepExisting = !!this.id && !!this.loadedFormulaExpression && !current;
+        if (!current && !keepExisting && compatible.length === 1) {
+          this.form.patchValue({ formulaVersionId: compatible[0].versionId }, { emitEvent: false });
+        }
+      },
+      err => {
+        this.formulaChoices = [];
+        this.alertService.error(extractApiError(err, 'Saved formulas could not be loaded.'));
+      });
+  }
+
+  private rememberFormulaContext(clearWhenChanged: boolean) {
+    const key = +(this.form?.get('hisTestPicker')?.value || 0) + ':' + +(this.form?.get('hisParameterPicker')?.value || 0);
+    if (clearWhenChanged && this.formulaContextKey && this.formulaContextKey !== key) {
+      this.form.patchValue({ formulaVersionId: null }, { emitEvent: false });
+    }
+    this.formulaContextKey = key;
+  }
+
+  private formulaReferenceParameters(): { name: string, code: string, unit: string }[] {
+    const testId = +(this.form?.get('hisTestPicker')?.value || this.form?.get('hisTestId')?.value || 0);
+    const ownId = +(this.form?.get('hisParameterPicker')?.value || this.form?.get('hisParameterId')?.value || 0);
+    const formula = '' + (this.loadedFormulaExpression || '');
+    const tokens = formula.match(/\{([^{}]+)\}/g) || [];
+    return tokens.map(token => {
+      const code = token.slice(1, -1).trim();
+      const param = (this.hisParameters || []).find((p: any) =>
+        (p.hisParamCode || p.HISParamCode || '').toLowerCase() === code.toLowerCase());
+      return {
+        name: param?.displayLabel || param?.hisParamDescription || code,
+        code,
+        unit: param?.hisParamUnit || param?.HISParamUnit || ''
+      };
+    }).filter(parameter => {
+      const mapped = (this.existingTestParameterMappings || []).some(mapping =>
+        +(mapping.hisTestId ?? mapping.HisTestId) === testId
+        && +(mapping.hisParameterId ?? mapping.HisParameterId) !== ownId
+        && +(mapping.hisParameterId ?? mapping.HisParameterId) === +(
+          (this.hisParameters || []).find((p: any) =>
+            (p.hisParamCode || p.HISParamCode || '').toLowerCase() === parameter.code.toLowerCase())?.id || 0));
+      return mapped || !!parameter.code;
+    });
+  }
+
+  private selectedParameterName(): string {
+    const parameterId = +(this.form?.get('hisParameterPicker')?.value || this.form?.get('hisParameterId')?.value || 0);
+    const param = (this.hisParameters || []).find((p: any) => +p.id === parameterId);
+    return param?.hisParamDescription || param?.HISParamDescription || param?.displayLabel || '';
+  }
+
+  private selectedParameterUnit(): string {
+    const parameterId = +(this.form?.get('hisParameterPicker')?.value || this.form?.get('hisParameterId')?.value || 0);
+    const param = (this.hisParameters || []).find((p: any) => +p.id === parameterId);
+    return param?.hisParamUnit || param?.HISParamUnit || '';
   }
 
   get f() { return this.form.controls; }
@@ -418,6 +645,8 @@ export class MasterFormComponent implements OnInit {
               if (item) {
                 this.patchItem(item);
                 this.syncTestParameterPickers(item);
+                this.rememberFormulaContext(false);
+                this.loadFormulaChoices();
               }
             });
           }
@@ -497,6 +726,10 @@ export class MasterFormComponent implements OnInit {
       }
       this.form.patchValue(patch);
     }
+    if (this.apiName === 'TestParameterMappingMaster') {
+      this.rememberFormulaContext(true);
+      this.loadFormulaChoices();
+    }
   }
 
   onHisTestSelected() {
@@ -514,6 +747,10 @@ export class MasterFormComponent implements OnInit {
         patch.specimenName = test.hisSpecimenName || test.HISSpecimenName || '';
       }
       this.form.patchValue(patch);
+    }
+    if (this.apiName === 'TestParameterMappingMaster') {
+      this.rememberFormulaContext(true);
+      this.loadFormulaChoices();
     }
   }
 
@@ -847,7 +1084,7 @@ export class MasterFormComponent implements OnInit {
     const id = p.id ?? p.Id;
     const code = p.hisParamCode || p.HISParamCode || '';
     const desc = p.hisParamDescription || p.HISParamDescription || '';
-    return { id, hisParamCode: code, hisParamDescription: desc, displayLabel: `${code} - ${desc}`.trim() };
+    return { id, hisParamCode: code, hisParamDescription: desc, hisParamUnit: p.hisParamUnit || p.HISParamUnit || '', displayLabel: `${code} - ${desc}`.trim() };
   }
 
   private ensureHisTestOption(testId: any) {
@@ -921,6 +1158,8 @@ export class MasterFormComponent implements OnInit {
     if (patch.equipmentId != null) { patch.equipmentId = +patch.equipmentId; }
     if (patch.isActive != null) { patch.isActive = this.coerceBool(patch.isActive); }
     if (patch.IsActive != null) { patch.isActive = this.coerceBool(patch.IsActive); }
+    if (patch.isCalculated != null) { patch.isCalculated = this.coerceBool(patch.isCalculated); }
+    if (patch.IsCalculated != null) { patch.isCalculated = this.coerceBool(patch.IsCalculated); }
     if (patch.HISParamCode != null && patch.hisParamCode == null) { patch.hisParamCode = patch.HISParamCode; }
     if (patch.HISParamDescription != null && patch.hisParamDescription == null) { patch.hisParamDescription = patch.HISParamDescription; }
     if (patch.HISParamUnit != null && patch.hisParamUnit == null) { patch.hisParamUnit = patch.HISParamUnit; }
@@ -950,6 +1189,18 @@ export class MasterFormComponent implements OnInit {
       }
     }
     this.form.patchValue(patch);
+    if (this.apiName === 'TestParameterMappingMaster') {
+      this.loadedFormulaExpression = patch.formulaExpression || patch.FormulaExpression || '';
+      this.loadedFormulaReadable = patch.formulaReadableExpression || patch.FormulaReadableExpression || '';
+      if (patch.formulaVersionId != null) {
+        this.form.patchValue({ formulaVersionId: +patch.formulaVersionId }, { emitEvent: false });
+      } else if (patch.FormulaVersionId != null) {
+        this.form.patchValue({ formulaVersionId: +patch.FormulaVersionId }, { emitEvent: false });
+      }
+      this.syncCalculatedValidators();
+      this.rememberFormulaContext(false);
+      this.loadFormulaChoices();
+    }
   }
 
   onPatientAgeChange(): void {
@@ -1109,6 +1360,29 @@ export class MasterFormComponent implements OnInit {
     if (this.apiName === 'TestParameterMappingMaster') {
       delete item.hisTestPicker;
       delete item.hisParameterPicker;
+      item.isCalculated = !!item.isCalculated;
+      if (!item.isCalculated) {
+        item.formulaExpression = null;
+        item.displayDecimalPlaces = null;
+        item.roundingMode = null;
+        item.formulaVersionId = null;
+      } else {
+        const versionId = +(item.formulaVersionId || 0);
+        const blocked = this.formulaSaveMessage();
+        if (blocked) {
+          this.alertService.error(blocked);
+          return;
+        }
+        if (versionId > 0) {
+          item.formulaVersionId = versionId;
+        } else {
+          item.formulaVersionId = null;
+        }
+        delete item.formulaExpression;
+        delete item.displayDecimalPlaces;
+        delete item.roundingMode;
+      }
+      this.syncCalculatedValidators();
     }
     if (this.apiName === 'PatientMaster' && !('' + (item.phone || '')).trim()) {
       this.alertService.error('Phone number is required.');

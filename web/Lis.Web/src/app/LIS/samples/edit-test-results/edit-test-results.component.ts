@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TestResultEditService } from '../../../_services/test-result-edit.service';
 import { AlertService } from '../../../_services/alert.service';
@@ -10,12 +10,15 @@ const REPORT_GENERATED = 2;
 /** CSS class marking parameter result inputs for Enter-key navigation. */
 export const RESULT_PARAM_INPUT_CLASS = 'result-param-input';
 
+/** Accessible text for an analyzer value that does not match the calculated value. */
+export const ANALYZER_DISCREPANCY_TEXT = 'Analyzer value differs from calculated value. Please review.';
+
 @Component({
   selector: 'app-edit-test-results',
   templateUrl: './edit-test-results.component.html',
   styleUrls: ['./edit-test-results.component.css']
 })
-export class EditTestResultsComponent implements OnInit {
+export class EditTestResultsComponent implements OnInit, OnDestroy {
   sampleNo = '';
   invoiceNo = '';
   patientName = '';
@@ -35,6 +38,9 @@ export class EditTestResultsComponent implements OnInit {
   isTestResultEditMode = false;
   /** True when URL includes a sample number. */
   sampleRouteActive = false;
+  readonly discrepancyText = ANALYZER_DISCREPANCY_TEXT;
+  private previewTimer: any;
+  private previewSeq = 0;
 
   constructor(
     private testResultEditService: TestResultEditService,
@@ -189,6 +195,8 @@ export class EditTestResultsComponent implements OnInit {
           if (!hasParams) {
             this.loadError = 'No parameters are configured for this sample\'s test(s). Add Test Parameter Mapping in Masters.';
             this.data = null;
+          } else {
+            this.schedulePreview();
           }
         }
       },
@@ -212,6 +220,49 @@ export class EditTestResultsComponent implements OnInit {
 
   selectTest(index: number) {
     this.selectedTestIndex = index;
+    this.schedulePreview();
+  }
+
+  ngOnDestroy() {
+    if (this.previewTimer) {
+      clearTimeout(this.previewTimer);
+    }
+  }
+
+  isParameterReadonly(param: any): boolean {
+    return EditTestResultsComponent.isParameterReadonly(param);
+  }
+
+  showDiscrepancy(param: any): boolean {
+    return EditTestResultsComponent.showDiscrepancy(param);
+  }
+
+  showSystemCalculated(param: any): boolean {
+    return EditTestResultsComponent.showSystemCalculated(param);
+  }
+
+  static isParameterReadonly(param: any): boolean {
+    return !param || param.isCalculated === true || param.isEditable === false;
+  }
+
+  static showDiscrepancy(param: any): boolean {
+    return !!param && param.hasDiscrepancy === true;
+  }
+
+  static showSystemCalculated(param: any): boolean {
+    return !!param && param.isCalculated === true && param.hasDiscrepancy !== true
+      && param.resultOrigin === 'LmsCalculated';
+  }
+
+  static buildSaveParameters(parameters: any[]): any[] {
+    return (parameters || [])
+      .filter((p: any) => !p.isCalculated && (p.resultValue || '').toString().trim())
+      .map((p: any) => ({
+        detailId: p.detailId || 0,
+        parameterCode: p.parameterCode,
+        resultValue: p.resultValue,
+        remark: p.remark || ''
+      }));
   }
 
   recalcFlag(param: any) {
@@ -237,7 +288,66 @@ export class EditTestResultsComponent implements OnInit {
   }
 
   onValueChange(param: any) {
+    if (param?.isCalculated) {
+      return;
+    }
     this.recalcFlag(param);
+    this.schedulePreview();
+  }
+
+  private schedulePreview() {
+    if (this.previewTimer) {
+      clearTimeout(this.previewTimer);
+    }
+    this.previewTimer = setTimeout(() => this.previewCalculated(), 400);
+  }
+
+  private previewCalculated() {
+    const test = this.selectedTest;
+    if (!test?.canEdit || !test.testRequestId || !(test.parameters || []).some((p: any) => p.isCalculated)) {
+      return;
+    }
+    const seq = ++this.previewSeq;
+    this.testResultEditService.preview({
+      testResultId: test.testResultId || 0,
+      testRequestId: test.testRequestId,
+      parameters: (test.parameters || [])
+        .filter((p: any) => !p.isCalculated)
+        .map((p: any) => ({
+          detailId: p.detailId || 0,
+          parameterCode: p.parameterCode,
+          resultValue: p.resultValue || '',
+          remark: p.remark || ''
+        }))
+    }).subscribe(
+      result => {
+        if (seq !== this.previewSeq || this.selectedTest !== test) {
+          return;
+        }
+        this.applyPreview(test, result);
+      },
+      () => { }
+    );
+  }
+
+  private applyPreview(test: any, result: any) {
+    const incoming = result?.parameters || result?.Parameters || [];
+    (test.parameters || []).forEach((param: any) => {
+      const match = incoming.find((row: any) =>
+        (row.parameterCode || row.ParameterCode) === param.parameterCode);
+      if (!match || !(match.isCalculated ?? match.IsCalculated)) {
+        return;
+      }
+      param.resultValue = match.resultValue ?? match.ResultValue ?? '';
+      param.calculatedValue = match.calculatedValue ?? match.CalculatedValue;
+      param.calculationStatus = match.calculationStatus ?? match.CalculationStatus;
+      param.calculationMessage = match.calculationMessage ?? match.CalculationMessage;
+      param.formulaSnapshot = match.formulaSnapshot ?? match.FormulaSnapshot;
+      param.resultOrigin = match.resultOrigin ?? match.ResultOrigin;
+      param.hasDiscrepancy = match.hasDiscrepancy ?? match.HasDiscrepancy;
+      param.isEditable = false;
+      this.recalcFlag(param);
+    });
   }
 
   /**
@@ -309,7 +419,7 @@ export class EditTestResultsComponent implements OnInit {
     if (!test.testRequestId) {
       return;
     }
-    const filledParams = (test.parameters || []).filter((p: any) => (p.resultValue || '').toString().trim());
+    const filledParams = EditTestResultsComponent.buildSaveParameters(test.parameters);
     if (!filledParams.length) {
       this.alertService.error('Enter at least one parameter value before saving.');
       return;
@@ -318,12 +428,7 @@ export class EditTestResultsComponent implements OnInit {
     const payload = {
       testResultId: test.testResultId || 0,
       testRequestId: test.testRequestId,
-      parameters: filledParams.map((p: any) => ({
-        detailId: p.detailId || 0,
-        parameterCode: p.parameterCode,
-        resultValue: p.resultValue,
-        remark: p.remark || ''
-      }))
+      parameters: filledParams
     };
     this.testResultEditService.save(payload).subscribe(
       r => {
@@ -391,6 +496,13 @@ export class EditTestResultsComponent implements OnInit {
           isAbnormal: p.isAbnormal ?? p.IsAbnormal,
           method: p.method ?? p.Method,
           isEditable: p.isEditable ?? p.IsEditable,
+          isCalculated: p.isCalculated ?? p.IsCalculated ?? false,
+          calculatedValue: p.calculatedValue ?? p.CalculatedValue,
+          calculationStatus: p.calculationStatus ?? p.CalculationStatus,
+          calculationMessage: p.calculationMessage ?? p.CalculationMessage,
+          formulaSnapshot: p.formulaSnapshot ?? p.FormulaSnapshot,
+          resultOrigin: p.resultOrigin ?? p.ResultOrigin,
+          hasDiscrepancy: p.hasDiscrepancy ?? p.HasDiscrepancy ?? false,
           detailId: p.detailId ?? p.DetailId
         }))
       }))

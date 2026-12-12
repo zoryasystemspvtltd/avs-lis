@@ -144,9 +144,20 @@
                 <td>{{ p.parameterCode }}</td>
                 <td>{{ p.parameterName }}</td>
                 <td>
-                  <input type="text" class="form-control input-sm result-param-input" [(ngModel)]="p.resultValue"
-                    [readonly]="!p.isEditable" (ngModelChange)="onValueChange(p)"
-                    (keydown.enter)="onParameterEnterKey($event)" />
+                  <div class="result-value-cell">
+                    <input type="text" class="form-control input-sm result-param-input"
+                      [class.calculated-result]="p.isCalculated" [(ngModel)]="p.resultValue"
+                      [readonly]="isParameterReadonly(p)" (ngModelChange)="onValueChange(p)"
+                      (keydown.enter)="onParameterEnterKey($event)" />
+                    <span *ngIf="showDiscrepancy(p)" class="calc-discrepancy-mark" role="img"
+                      [attr.title]="discrepancyText" [attr.aria-label]="discrepancyText"></span>
+                  </div>
+                  <div *ngIf="showDiscrepancy(p)" class="calc-note">
+                    {{ discrepancyText }}
+                    <span *ngIf="p.calculatedValue"> Expected calculated value: {{ p.calculatedValue }}.</span>
+                  </div>
+                  <div *ngIf="showSystemCalculated(p)" class="calc-note">System calculated</div>
+                  <div *ngIf="p.calculationMessage" class="calc-note">{{ p.calculationMessage }}</div>
                 </td>
                 <td>{{ p.unit }}</td>
                 <td>{{ p.referenceRange }}</td>

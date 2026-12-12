@@ -55,6 +55,7 @@ import { TestDetailsComponent } from './LIS/testMaster/test-details/test-details
 import { TestCreateComponent } from './LIS/testMaster/test-create/test-create.component';
 import { TestEditComponent } from './LIS/testMaster/test-edit/test-edit.component';
 import { MasterListComponent, MasterFormComponent, SaleInvoiceFormComponent, TestProfileFormComponent, TestProfileViewComponent } from './masters';
+import { CalculatedFormulasComponent } from './masters/calculated-formulas/calculated-formulas.component';
 import { SaleInvoiceRegisterComponent, TestBookingRegisterComponent, TestReportComponent, FddReportComponent, RadiologyReportPrintComponent, CommissionReportComponent } from './reports';
 import { CommissionPayoutComponent } from './commission/commission-payout.component';
 import { CommissionPayoutMemoComponent } from './commission/commission-payout-memo.component';
@@ -168,6 +169,7 @@ export const options: Partial<IConfig> | (() => Partial<IConfig>) = null;
     TestDetailsComponent,
     MasterListComponent,
     MasterFormComponent,
+    CalculatedFormulasComponent,
     SaleInvoiceFormComponent,
     TestProfileFormComponent,
     TestProfileViewComponent,

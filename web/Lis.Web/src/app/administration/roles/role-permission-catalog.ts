@@ -54,6 +54,7 @@ const MENUS: RoleMenuDef[] = [
   { menuKey: 'MASTER_CORPORATE', moduleName: 'Masters', section: 'Masters', label: 'Corporate', route: '/corporates', order: 110 },
   { menuKey: 'MASTER_PARAMETER', moduleName: 'Masters', section: 'Masters', label: 'Parameter Master', route: '/his-parameters', order: 120 },
   { menuKey: 'MASTER_TEST_PARAM_MAPPING', moduleName: 'Masters', section: 'Masters', label: 'Test Parameter Mapping', route: '/test-parameters', order: 130 },
+  { menuKey: 'MASTER_CALCULATED_FORMULA', moduleName: 'CalculatedParameterFormulas', section: 'Masters', label: 'Calculated Parameter Formulas', route: '/calculated-formulas', order: 131 },
   { menuKey: 'MASTER_ANALYZER_PARAM_MAPPING', moduleName: 'Masters', section: 'Masters', label: 'Analyzer Parameter Mapping', route: '/test-mappings', order: 140 },
   { menuKey: 'MASTER_PARAMETER_RANGE', moduleName: 'Masters', section: 'Masters', label: 'Parameter Range', route: '/his-parameter-ranges', order: 150 },
 
@@ -120,6 +121,7 @@ const LEGACY_MENU_KEYS: { [k: string]: string } = {
   'masters.corporate': 'MASTER_CORPORATE',
   'masters.parameter': 'MASTER_PARAMETER',
   'masters.testParamMapping': 'MASTER_TEST_PARAM_MAPPING',
+  'masters.calculatedFormula': 'MASTER_CALCULATED_FORMULA',
   'masters.analyzerParamMapping': 'MASTER_ANALYZER_PARAM_MAPPING',
   'masters.parameterRange': 'MASTER_PARAMETER_RANGE',
   'transaction.patientDetails': 'TRANSACTION_PATIENT',

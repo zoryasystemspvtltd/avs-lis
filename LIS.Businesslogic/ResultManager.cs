@@ -1,4 +1,5 @@
 ﻿using LIS.Businesslogic;
+using LIS.BusinessLogic.CalculatedParameters;
 using LIS.BusinessLogic.Helper;
 using LIS.DataAccess.Repo;
 using LIS.DtoModel;
@@ -146,7 +147,8 @@ namespace LIS.BusinessLogic
                                 ParamUnit = detail.ParamUnit,
                                 HISParamCode = parameterMap.TryGetValue(detail.LISParamCode, out var code)
                                                 ? code
-                                                : null
+                                                : null,
+                                ResultOrigin = ResultValueOrigin.Analyzer
                             }).Where(detail => !string.IsNullOrEmpty(detail.HISParamCode))
                             .ToList();
 
