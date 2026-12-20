@@ -176,6 +176,10 @@
     <Compile Include="Migrations\202612121400000_CalculatedFormulaLibrary.Designer.cs">
       <DependentUpon>202612121400000_CalculatedFormulaLibrary.cs</DependentUpon>
     </Compile>
+    <Compile Include="Migrations\202612201200000_ResultReviewApprovalRbac.cs" />
+    <Compile Include="Migrations\202612201200000_ResultReviewApprovalRbac.Designer.cs">
+      <DependentUpon>202612201200000_ResultReviewApprovalRbac.cs</DependentUpon>
+    </Compile>
     <Compile Include="Migrations\Configuration.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Repo\IGenericRepository.cs" />
@@ -274,6 +278,10 @@
     <EmbeddedResource Include="Migrations\202612121400000_CalculatedFormulaLibrary.resx">
       <DependentUpon>202612121400000_CalculatedFormulaLibrary.cs</DependentUpon>
       <LogicalName>LIS.DataAccess.Migrations.CalculatedFormulaLibrary.resources</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Migrations\202612201200000_ResultReviewApprovalRbac.resx">
+      <DependentUpon>202612201200000_ResultReviewApprovalRbac.cs</DependentUpon>
+      <LogicalName>LIS.DataAccess.Migrations.ResultReviewApprovalRbac.resources</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

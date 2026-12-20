@@ -80,6 +80,7 @@ export class SampleService {
                 if(!response){return null;}
                 let item = response.test;
                 item.testRuns = response.testRuns;
+                item.fingerprint = item.fingerprint || item.Fingerprint;
                 return item;
             }));
     }

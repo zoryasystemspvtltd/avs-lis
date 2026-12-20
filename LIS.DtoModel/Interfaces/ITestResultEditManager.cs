@@ -7,6 +7,8 @@ namespace LIS.DtoModel.Interfaces
     {
         IList<TestResultEditSearchRow> Search(TestResultEditSearchOptions options);
         TestResultEditSampleDto GetBySampleNo(string sampleNo, bool isAdministrator);
+        TestResultEditSampleDto GetByExactSampleNo(string sampleNo, bool isAdministrator);
+        string ComputeTestFingerprint(long testRequestId);
         TestResultEditSaveResult Save(TestResultEditSaveRequest request, bool isAdministrator);
         TestResultEditPreviewResult Preview(TestResultEditPreviewRequest request);
     }

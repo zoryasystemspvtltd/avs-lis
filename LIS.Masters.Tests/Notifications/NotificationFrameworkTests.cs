@@ -119,9 +119,10 @@ namespace LIS.Masters.Tests.Notifications
         [TestMethod]
         public void ConfigurationManager_Default_Is_Disabled()
         {
-            if (!IntegrationTestBase.DatabaseAvailable)
+            var decision = TestDatabaseGuard.EvaluateRuntime();
+            if (!decision.IsAllowed || !IntegrationTestBase.DatabaseAvailable)
             {
-                Assert.Inconclusive("Integration database unavailable.");
+                Assert.Inconclusive(decision.Reason ?? "Integration database unavailable.");
             }
 
             if (!TestServiceFactory.TryCreate(out var factory, out var error))

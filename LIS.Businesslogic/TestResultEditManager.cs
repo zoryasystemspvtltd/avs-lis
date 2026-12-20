@@ -28,11 +28,13 @@ namespace LIS.BusinessLogic
         private readonly ModuleRepo<TestParameterMappingMaster> testParamMappingRepo;
         private readonly ILogger logger;
         private readonly IModuleIdentity identity;
+        private readonly GenericUnitOfWork unitOfWork;
 
         public TestResultEditManager(ILogger logger, IModuleIdentity identity, GenericUnitOfWork uow)
         {
             this.logger = logger;
             this.identity = identity;
+            this.unitOfWork = uow;
             requestRepo = new ModuleRepo<TestRequestDetail>(logger, identity, uow);
             resultRepo = new ModuleRepo<TestResult>(logger, identity, uow);
             detailRepo = new ModuleRepo<TestResultDetails>(logger, identity, uow);
@@ -210,6 +212,20 @@ namespace LIS.BusinessLogic
 
         public TestResultEditSampleDto GetBySampleNo(string sampleNo, bool isAdministrator)
         {
+            return LoadSample(sampleNo, isAdministrator, exactSampleOnly: false);
+        }
+
+        /// <summary>
+        /// Exact SampleNo lookup for Result Review. Does not match HISRequestNo.
+        /// Existing GetBySampleNo consumers keep the historical fallback.
+        /// </summary>
+        public TestResultEditSampleDto GetByExactSampleNo(string sampleNo, bool isAdministrator)
+        {
+            return LoadSample(sampleNo, isAdministrator, exactSampleOnly: true);
+        }
+
+        private TestResultEditSampleDto LoadSample(string sampleNo, bool isAdministrator, bool exactSampleOnly)
+        {
             if (string.IsNullOrWhiteSpace(sampleNo))
             {
                 throw new ArgumentException("Sample No is required.");
@@ -218,7 +234,7 @@ namespace LIS.BusinessLogic
             var key = sampleNo.Trim();
             var requests = requestRepo.Get(r =>
                     (r.SampleNo != null && r.SampleNo.Equals(key, StringComparison.OrdinalIgnoreCase)) ||
-                    (r.HISRequestNo != null && r.HISRequestNo.Equals(key, StringComparison.OrdinalIgnoreCase)))
+                    (!exactSampleOnly && r.HISRequestNo != null && r.HISRequestNo.Equals(key, StringComparison.OrdinalIgnoreCase)))
                 .OrderBy(r => r.HISTestName ?? r.HISTestCode)
                 .ToList();
 
@@ -254,7 +270,7 @@ namespace LIS.BusinessLogic
                         continue;
                     }
 
-                    tests.Add(new TestResultEditTestDto
+                    tests.Add(WithFingerprint(new TestResultEditTestDto
                     {
                         TestRequestId = req.Id,
                         TestResultId = 0,
@@ -266,7 +282,7 @@ namespace LIS.BusinessLogic
                         ResultDate = null,
                         CanEdit = canEdit,
                         Parameters = scaffoldParams
-                    });
+                    }));
                     continue;
                 }
 
@@ -288,7 +304,7 @@ namespace LIS.BusinessLogic
 
                     equipments.TryGetValue(result.EquipmentId ?? 0, out var shellEqName);
 
-                    tests.Add(new TestResultEditTestDto
+                    tests.Add(WithFingerprint(new TestResultEditTestDto
                     {
                         TestRequestId = req.Id,
                         TestResultId = 0,
@@ -300,7 +316,7 @@ namespace LIS.BusinessLogic
                         ResultDate = result.ResultDate,
                         CanEdit = canEditExisting,
                         Parameters = scaffoldParams
-                    });
+                    }));
                     continue;
                 }
 
@@ -311,7 +327,7 @@ namespace LIS.BusinessLogic
 
                 equipments.TryGetValue(result.EquipmentId ?? 0, out var eqName);
 
-                tests.Add(new TestResultEditTestDto
+                tests.Add(WithFingerprint(new TestResultEditTestDto
                 {
                     TestRequestId = req.Id,
                     TestResultId = result.Id,
@@ -323,7 +339,7 @@ namespace LIS.BusinessLogic
                     ResultDate = result.ResultDate,
                     CanEdit = canEditExisting,
                     Parameters = paramDtos
-                });
+                }));
             }
 
             if (!tests.Any())
@@ -346,6 +362,31 @@ namespace LIS.BusinessLogic
             };
         }
 
+        public string ComputeTestFingerprint(long testRequestId)
+        {
+            if (testRequestId <= 0)
+            {
+                throw new ArgumentException("Test request is required.");
+            }
+
+            ResultReviewConcurrency.ReloadTracked(unitOfWork);
+            var testRequest = requestRepo.Get(testRequestId);
+            if (testRequest == null || string.IsNullOrWhiteSpace(testRequest.SampleNo))
+            {
+                throw new InvalidOperationException(ResultReviewConcurrency.ProcessedMessage);
+            }
+
+            var sample = GetByExactSampleNo(testRequest.SampleNo, false);
+            var test = (sample.Tests ?? new List<TestResultEditTestDto>())
+                .FirstOrDefault(t => t.TestRequestId == testRequestId);
+            if (test == null)
+            {
+                throw new InvalidOperationException(ResultReviewConcurrency.ProcessedMessage);
+            }
+
+            return test.Fingerprint ?? ResultReviewRules.BuildFingerprint(new[] { test });
+        }
+
         public TestResultEditSaveResult Save(TestResultEditSaveRequest request, bool isAdministrator)
         {
             if (request == null)
@@ -353,10 +394,65 @@ namespace LIS.BusinessLogic
                 throw new ArgumentException("Invalid save request.");
             }
 
-            if (request.TestResultId <= 0)
+            var requestId = ResolveSaveRequestId(request);
+            using (var scope = ResultReviewConcurrency.Begin(unitOfWork, new[] { requestId }))
             {
-                return CreateManualResult(request, isAdministrator);
+                ResultReviewConcurrency.ReloadTracked(unitOfWork);
+                GuardSaveConcurrency(request, requestId, isAdministrator);
+
+                TestResultEditSaveResult saved;
+                if (request.TestResultId <= 0)
+                {
+                    saved = CreateManualResult(request, isAdministrator);
+                }
+                else
+                {
+                    saved = SaveExisting(request, isAdministrator);
+                }
+
+                scope.Commit();
+                return saved;
             }
+        }
+
+        private long ResolveSaveRequestId(TestResultEditSaveRequest request)
+        {
+            if (request.TestRequestId > 0)
+            {
+                return request.TestRequestId;
+            }
+
+            if (request.TestResultId > 0)
+            {
+                var result = resultRepo.Get(request.TestResultId);
+                if (result != null)
+                {
+                    return result.TestRequestId;
+                }
+            }
+
+            return 0;
+        }
+
+        private void GuardSaveConcurrency(TestResultEditSaveRequest request, long requestId, bool isAdministrator)
+        {
+            if (string.IsNullOrWhiteSpace(request.ExpectedFingerprint) || requestId <= 0)
+            {
+                return;
+            }
+
+            var testRequest = requestRepo.Get(requestId);
+            if (testRequest == null || !CanEditStatus(testRequest.ReportStatus, isAdministrator))
+            {
+                throw new InvalidOperationException(ResultReviewConcurrency.ProcessedMessage);
+            }
+
+            var actual = ComputeTestFingerprint(requestId);
+            ResultReviewRules.EnsureFingerprint(request.ExpectedFingerprint, actual);
+        }
+
+        private TestResultEditSaveResult SaveExisting(TestResultEditSaveRequest request, bool isAdministrator)
+        {
 
             var result = resultRepo.Get(request.TestResultId);
             if (result == null)
@@ -760,6 +856,12 @@ namespace LIS.BusinessLogic
             }
 
             return detailRepo.Get(d => d.TestResultId == result.Id).Any();
+        }
+
+        private static TestResultEditTestDto WithFingerprint(TestResultEditTestDto test)
+        {
+            test.Fingerprint = ResultReviewRules.BuildFingerprint(new[] { test });
+            return test;
         }
 
         private static bool CanEditStatus(ReportStatusType status, bool isAdministrator)

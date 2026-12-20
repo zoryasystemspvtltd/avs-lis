@@ -51,6 +51,8 @@ namespace LIS.DtoModel.Models
         public string LISTestCode { get; set; }
         [NotMapped]
         public string TestParameterNames { get; set; }
+        [NotMapped]
+        public string Fingerprint { get; set; }
 
         /* DTO Relations*/
         [ForeignKey("Patient")]

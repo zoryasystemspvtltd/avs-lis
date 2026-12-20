@@ -12,6 +12,7 @@ export * from './testmaster.service';
 export * from './master.service';
 export * from './report.service';
 export * from './test-result-edit.service';
+export * from './result-review-approval.service';
 export * from './notification-configuration.service';
 export * from './report-layout-configuration.service';
 export * from './report-template-configuration.service';

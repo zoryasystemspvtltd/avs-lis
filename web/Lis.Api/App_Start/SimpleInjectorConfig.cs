@@ -138,6 +138,7 @@ namespace Lis.Api
             container.Register<ISampleReceivingManager, SampleReceivingManager>(Lifestyle.Scoped);
             container.Register<IRadiologyReportManager, RadiologyReportManager>(Lifestyle.Scoped);
             container.Register<ITestResultEditManager, TestResultEditManager>(Lifestyle.Scoped);
+            container.Register<IResultReviewManager, ResultReviewManager>(Lifestyle.Scoped);
             container.Register<IReportLayoutConfigurationManager, ReportLayoutConfigurationManager>(Lifestyle.Scoped);
             container.Register<IReportTemplateManager, ReportTemplateManager>(Lifestyle.Scoped);
             container.Register<IReportTemplateResolver, ReportTemplateManager>(Lifestyle.Scoped);

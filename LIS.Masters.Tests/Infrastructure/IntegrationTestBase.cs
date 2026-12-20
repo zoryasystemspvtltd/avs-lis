@@ -15,14 +15,15 @@ namespace LIS.Masters.Tests.Infrastructure
         [TestInitialize]
         public void TestInitialize()
         {
-            if (!DatabaseAvailable)
+            var decision = TestDatabaseGuard.EvaluateRuntime();
+            if (!decision.IsAllowed || !DatabaseAvailable)
             {
-                Assert.Inconclusive($"Integration database unavailable: {DatabaseError}");
+                Assert.Inconclusive($"Integration database unavailable: {decision.Reason ?? DatabaseError}");
             }
 
             if (!TestServiceFactory.TryCreate(out var factory, out var error))
             {
-                Assert.Inconclusive($"Cannot connect to ZoryaLMS: {error}");
+                Assert.Inconclusive($"Cannot connect to the authorized test database: {error}");
             }
 
             Services = factory;
@@ -31,6 +32,14 @@ namespace LIS.Masters.Tests.Infrastructure
         [TestCleanup]
         public void TestCleanup()
         {
+            var decision = TestDatabaseGuard.EvaluateRuntime();
+            if (!decision.IsAllowed)
+            {
+                Services?.Dispose();
+                Services = null;
+                return;
+            }
+
             Services?.Dispose();
             Services = null;
         }

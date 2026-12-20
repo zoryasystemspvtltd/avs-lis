@@ -127,7 +127,9 @@
     <Compile Include="Interfaces\IReportTemplateManager.cs" />
     <Compile Include="Interfaces\ITestReportManager.cs" />
     <Compile Include="Interfaces\ITestResultEditManager.cs" />
+    <Compile Include="Interfaces\IResultReviewManager.cs" />
     <Compile Include="Models\TestResultEdit\TestResultEditDtos.cs" />
+    <Compile Include="Models\ResultReview\ResultReviewDtos.cs" />
     <Compile Include="Models\Reports\TestBookingRegisterRow.cs" />
     <Compile Include="Interfaces\ITestProfileMasterManager.cs" />
     <Compile Include="Models\DepartmentProcessingCategories.cs" />

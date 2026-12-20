@@ -147,6 +147,7 @@ export class LeftNavMenuComponent implements OnInit {
       || this.hasMenu('Reports', 'workingboard.testResultEdit')
       || this.hasMenu('Samples', 'workingboard.testResultEdit')
       || this.hasMenu('DoctorsApprovals', 'workingboard.doctorApproval')
+      || this.hasMenu('ResultReviewApproval', 'workingboard.resultReview')
       || this.hasMenu('Reports', 'workingboard.approvedSamples')
       || this.hasMenu('DoctorsApprovals', 'workingboard.approvedSamples')
       || this.hasMenu('Reports', 'workingboard.rejectedSamples')

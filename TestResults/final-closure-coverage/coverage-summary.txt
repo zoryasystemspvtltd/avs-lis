@@ -1,0 +1,27 @@
+ZoryaLMS Result Review coverage summary
+Collected with Microsoft.CodeCoverage.Console collect --output-format cobertura
+CodeCoverage.exe analyze was not used.
+
+Full QA assembly run (coverage-final.cobertura.xml, 20 December 2026 23:01):
+Overall line coverage: 51.17% (22146 / 43279)
+Overall branch coverage: 41.20% (5381 / 13060)
+LIS.BusinessLogic line coverage: 63.05%
+
+New Result Review business logic, measured again after the lock-failure tests
+(coverage-closure.cobertura.xml):
+ResultReviewRules.cs: 100.00% (105 / 105)
+ResultReviewConcurrency.cs: 91.58% (87 / 95)
+ResultReviewManager.cs: 97.75% (434 / 444)
+Combined new business logic: 97.20% (626 / 644)
+
+Uncovered new-logic lines:
+ResultReviewConcurrency.cs 53-59, 61: lock acquisition failure rollback path
+ResultReviewManager.cs 317-320: eligible row disappeared between list load and re-read
+ResultReviewManager.cs 405-406: null per-test fingerprint list
+ResultReviewManager.cs 484-485: test with no parameter collection
+ResultReviewManager.cs 621-622: bulk failure message for unauthorized, invalid-operation, or argument exceptions
+
+Modified existing managers, full QA assembly run:
+TestResultEditManager.cs: 73.39% (444 / 605)
+TestRequestDetailsManager.cs: 37.00% (377 / 1019)
+These files contain a large amount of pre-existing analyzer, report, and workflow code. The 90% target applies to new Result Review business logic.

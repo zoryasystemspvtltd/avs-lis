@@ -398,12 +398,18 @@ export class ListModuleComponent implements OnInit, OnChanges {
     var Ids = [];
     for (var i = 0; i < this.items.length; i++) {
       if (this.items[i].IsSelected == true) {
+        const expectedFingerprint = this.items[i].fingerprint || this.items[i].Fingerprint;
+        if (this.schemma.module === 'Patients' && !expectedFingerprint) {
+          this.alertService.error('The test result has been modified by another user. Please refresh and review the latest result.');
+          return;
+        }
 
         let request = {
           note: this.note,
           status: status,
           id: this.items[i].id,
-          runIndex: 0
+          runIndex: 0,
+          expectedFingerprint: expectedFingerprint
         };
     
         Ids.push(request);

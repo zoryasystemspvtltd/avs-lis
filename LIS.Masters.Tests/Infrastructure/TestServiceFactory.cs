@@ -12,7 +12,7 @@ using System;
 namespace LIS.Masters.Tests.Infrastructure
 {
     /// <summary>
-    /// Wires managers against the configured ZoryaLMS database (integration tests).
+    /// Wires managers against an authorized isolated test database. Operational ZoryaLMS is refused.
     /// </summary>
     public sealed class TestServiceFactory : IDisposable
     {
@@ -55,6 +55,8 @@ namespace LIS.Masters.Tests.Infrastructure
         public RadiologyReportManager RadiologyReport { get; }
         public INotificationManager NotificationManager { get; }
         public INotificationService NotificationService { get; }
+        public TestResultEditManager TestResultEdit { get; }
+        public ResultReviewManager ResultReview { get; }
 
         private TestServiceFactory(ApplicationDBContext db)
         {
@@ -105,7 +107,9 @@ namespace LIS.Masters.Tests.Infrastructure
                 notificationTemplateManager,
                 notificationProviderFactory);
             NotificationService = new NotificationService(NotificationManager);
-            TestRequest = new TestRequestDetailsManager(Logger, Identity, Uow, new TestFileHandler(), NotificationManager);
+            TestResultEdit = new TestResultEditManager(Logger, Identity, Uow);
+            TestRequest = new TestRequestDetailsManager(Logger, Identity, Uow, new TestFileHandler(), NotificationManager, TestResultEdit);
+            ResultReview = new ResultReviewManager(PatientWorkflow, TestResultEdit, TestRequest, Uow, Logger);
             SampleCollection = new SampleCollectionManager(Logger, Identity, Uow, TestRequest);
             SampleReceiving = new SampleReceivingManager(Logger, Identity, Uow, TestRequest);
             RadiologyReport = new RadiologyReportManager(Logger, Identity, Uow);
@@ -115,11 +119,46 @@ namespace LIS.Masters.Tests.Infrastructure
         {
             factory = null;
             error = null;
+            var decision = TestDatabaseGuard.EvaluateRuntime();
+            if (!decision.IsAllowed)
+            {
+                error = decision.Reason;
+                return false;
+            }
+
             try
             {
                 var db = new ApplicationDBContext();
                 db.Database.Connection.Open();
+                string actualCatalog;
+                string actualServer;
+                using (var command = db.Database.Connection.CreateCommand())
+                {
+                    command.CommandText = "SELECT @@SERVERNAME, DB_NAME()";
+                    using (var reader = command.ExecuteReader())
+                    {
+                        if (!reader.Read())
+                        {
+                            db.Database.Connection.Close();
+                            error = "Unable to verify the connected SQL Server and catalog.";
+                            db.Dispose();
+                            return false;
+                        }
+
+                        actualServer = reader.IsDBNull(0) ? string.Empty : reader.GetString(0);
+                        actualCatalog = reader.IsDBNull(1) ? string.Empty : reader.GetString(1);
+                    }
+                }
+
                 db.Database.Connection.Close();
+                var connected = TestDatabaseGuard.VerifyConnectedTarget(actualServer, actualCatalog, decision);
+                if (!connected.IsAllowed)
+                {
+                    error = connected.Reason;
+                    db.Dispose();
+                    return false;
+                }
+
                 factory = new TestServiceFactory(db);
                 return true;
             }

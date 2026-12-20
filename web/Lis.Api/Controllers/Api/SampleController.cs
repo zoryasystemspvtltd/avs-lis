@@ -42,7 +42,7 @@ namespace Lis.Api.Controllers.Api
                     return Request.CreateResponse(HttpStatusCode.PreconditionFailed, ModelState.Keys);
                 }
 
-                manager.TechnicianReview(request.Id, request.Status, request.Note, request.RunIndex);
+                manager.TechnicianReview(request.Id, request.Status, request.Note, request.RunIndex, request.ExpectedFingerprint);
 
                 return Request.CreateResponse(HttpStatusCode.OK);
             }
@@ -71,7 +71,7 @@ namespace Lis.Api.Controllers.Api
                     return Request.CreateResponse(HttpStatusCode.PreconditionFailed, ModelState.Keys);
                 }
 
-                manager.DoctorReview(request.Id, request.Status, request.Note, request.RunIndex);
+                manager.DoctorReview(request.Id, request.Status, request.Note, request.RunIndex, request.ExpectedFingerprint);
 
                 return Request.CreateResponse(HttpStatusCode.OK);
             }
@@ -116,4 +116,6 @@ public class AuthorizeRequest
     public string Note { get; set; }
 
     public long RunIndex { get; set; }
+
+    public string ExpectedFingerprint { get; set; }
 }

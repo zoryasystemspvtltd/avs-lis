@@ -20,7 +20,9 @@ namespace LIS.DtoModel.Interfaces
         void Delete(TestRequestDetail testRequestDetail);
 
         void TechnicianReview(long Id, ReportStatusType reportStatusType, string note, long recentTestRequestId);
+        void TechnicianReview(long Id, ReportStatusType reportStatusType, string note, long recentTestRequestId, string expectedFingerprint);
         void DoctorReview(long Id, ReportStatusType reportStatusType, string note, long recentTestRequestId);
+        void DoctorReview(long Id, ReportStatusType reportStatusType, string note, long recentTestRequestId, string expectedFingerprint);
 
         bool Ping();
 

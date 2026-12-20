@@ -52,6 +52,7 @@ namespace LIS.DtoModel.Models.TestResultEdit
         public string ReportStatusLabel { get; set; }
         public DateTime? ResultDate { get; set; }
         public bool CanEdit { get; set; }
+        public string Fingerprint { get; set; }
         public IList<TestResultEditParameterDto> Parameters { get; set; }
     }
 
@@ -80,6 +81,8 @@ namespace LIS.DtoModel.Models.TestResultEdit
     {
         public long TestResultId { get; set; }
         public long TestRequestId { get; set; }
+        /// <summary>Optional. When supplied, save is rejected if the persisted result changed.</summary>
+        public string ExpectedFingerprint { get; set; }
         public IList<TestResultEditParameterSaveDto> Parameters { get; set; }
     }
 

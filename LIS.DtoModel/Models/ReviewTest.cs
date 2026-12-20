@@ -33,6 +33,7 @@ namespace LIS.DtoModel.Models
         public DateTime? ReviewDate { get; set; }
         public string TechnicianNote { get; set; }
         public string DoctorNote { get; set; }
+        public string Fingerprint { get; set; }
     }
 
     public class TestValues

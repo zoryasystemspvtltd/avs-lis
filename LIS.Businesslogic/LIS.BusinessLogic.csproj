@@ -136,6 +136,9 @@
     <Compile Include="CalculatedFormulaManager.cs" />
     <Compile Include="TestResultEditManager.cs" />
     <Compile Include="TestResultEditManager.Calculations.cs" />
+    <Compile Include="ResultReviewRules.cs" />
+    <Compile Include="ResultReviewConcurrency.cs" />
+    <Compile Include="ResultReviewManager.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\LIS.DataModel\LIS.DataAccess.csproj">

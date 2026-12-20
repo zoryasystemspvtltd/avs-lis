@@ -234,6 +234,7 @@
     <Compile Include="Controllers\Api\RadiologyReportController.cs" />
     <Compile Include="Controllers\Api\CalculatedFormulaController.cs" />
     <Compile Include="Controllers\Api\TestResultEditController.cs" />
+    <Compile Include="Controllers\Api\ResultReviewController.cs" />
     <Compile Include="Controllers\Api\ResultsController.cs" />
     <Compile Include="Controllers\Api\QualityController.cs" />
     <Compile Include="Controllers\Api\SampleSearchController.cs" />
@@ -307,6 +308,7 @@
     <Compile Include="Providers\Helper.cs" />
     <Compile Include="Providers\MenuCatalog.cs" />
     <Compile Include="Providers\QAuthorize.cs" />
+    <Compile Include="Providers\ResultReviewAccess.cs" />
     <Compile Include="Results\ChallengeResult.cs" />
     <Compile Include="Startup.cs" />
   </ItemGroup>

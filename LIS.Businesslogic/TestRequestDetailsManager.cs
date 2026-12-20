@@ -35,13 +35,15 @@ namespace LIS.Businesslogic
         private IFileHandler file;
         private IModuleIdentity identity;
         private GenericUnitOfWork genericUnitOfWork;
-        public TestRequestDetailsManager(ILogger Logger, IModuleIdentity identity, GenericUnitOfWork genericUnitOfWork, IFileHandler file, INotificationManager notificationManager = null)
+        private readonly ITestResultEditManager testResultEditManager;
+        public TestRequestDetailsManager(ILogger Logger, IModuleIdentity identity, GenericUnitOfWork genericUnitOfWork, IFileHandler file, INotificationManager notificationManager = null, ITestResultEditManager testResultEditManager = null)
         {
             this.identity = identity;
             logger = Logger;
             this.genericUnitOfWork = genericUnitOfWork;
             this.file = file;
             this.notificationManager = notificationManager;
+            this.testResultEditManager = testResultEditManager;
             testRequestDetailsRepo = new ModuleRepo<TestRequestDetail>(logger, this.identity, this.genericUnitOfWork);
             mappingRepo = new ModuleRepo<TestMappingMaster>(logger, this.identity, this.genericUnitOfWork);
             equipmentRepo = new ModuleRepo<EquipmentMaster>(logger, this.identity, this.genericUnitOfWork);
@@ -65,12 +67,39 @@ namespace LIS.Businesslogic
 
         public void TechnicianReview(long Id, ReportStatusType reportStatusType, string note, long recentTestRequestId)
         {
-            ReviewProcess(Id, reportStatusType, note, recentTestRequestId, isDoctorReview: false);
+            TechnicianReview(Id, reportStatusType, note, recentTestRequestId, null);
+        }
+
+        public void TechnicianReview(long Id, ReportStatusType reportStatusType, string note, long recentTestRequestId, string expectedFingerprint)
+        {
+            if (reportStatusType == ReportStatusType.New)
+            {
+                ReviewProcess(Id, reportStatusType, note, recentTestRequestId, isDoctorReview: false);
+                return;
+            }
+
+            using (var scope = BeginReviewLock(Id))
+            {
+                GuardReviewConcurrency(Id, reportStatusType, expectedFingerprint, isDoctorReview: false);
+                ReviewProcess(Id, reportStatusType, note, recentTestRequestId, isDoctorReview: false);
+                scope.Commit();
+            }
         }
 
         public void DoctorReview(long Id, ReportStatusType reportStatusType, string note, long recentTestRequestId)
         {
-            var requestDetail = ReviewProcess(Id, reportStatusType, note, recentTestRequestId, isDoctorReview: true);
+            DoctorReview(Id, reportStatusType, note, recentTestRequestId, null);
+        }
+
+        public void DoctorReview(long Id, ReportStatusType reportStatusType, string note, long recentTestRequestId, string expectedFingerprint)
+        {
+            TestRequestDetail requestDetail;
+            using (var scope = BeginReviewLock(Id))
+            {
+                GuardReviewConcurrency(Id, reportStatusType, expectedFingerprint, isDoctorReview: true);
+                requestDetail = ReviewProcess(Id, reportStatusType, note, recentTestRequestId, isDoctorReview: true);
+                scope.Commit();
+            }
 
             if (requestDetail != null && requestDetail.ReportStatus == ReportStatusType.DoctorApproved)
             {
@@ -88,6 +117,52 @@ namespace LIS.Businesslogic
                 });
             }
             */
+        }
+
+        private ResultReviewLock BeginReviewLock(long id)
+        {
+            var ids = new List<long> { id };
+            var current = testRequestDetailsRepo.Get(id);
+            if (current != null && !string.IsNullOrWhiteSpace(current.SampleNo) && !string.IsNullOrWhiteSpace(current.HISTestCode))
+            {
+                ids.AddRange(testRequestDetailsRepo.Get(p =>
+                        p.SampleNo.Equals(current.SampleNo, StringComparison.OrdinalIgnoreCase)
+                        && p.HISTestCode.Equals(current.HISTestCode, StringComparison.OrdinalIgnoreCase))
+                    .Select(p => p.Id));
+            }
+
+            var scope = ResultReviewConcurrency.Begin(genericUnitOfWork, ids);
+            ResultReviewConcurrency.ReloadTracked(genericUnitOfWork);
+            return scope;
+        }
+
+        private void GuardReviewConcurrency(long id, ReportStatusType requested, string expectedFingerprint, bool isDoctorReview)
+        {
+            ResultReviewConcurrency.ReloadTracked(genericUnitOfWork);
+            var current = testRequestDetailsRepo.Get(id);
+            if (current == null)
+            {
+                throw new InvalidOperationException("Test request not found.");
+            }
+
+            if (string.IsNullOrWhiteSpace(expectedFingerprint))
+            {
+                return;
+            }
+
+            var stage = isDoctorReview ? "Doctor" : "Technician";
+            if (!ResultReviewConcurrency.IsEligibleForAction(stage, current.ReportStatus, requested))
+            {
+                throw new InvalidOperationException(ResultReviewConcurrency.ProcessedMessage);
+            }
+
+            if (testResultEditManager == null)
+            {
+                throw new InvalidOperationException(ResultReviewConcurrency.StaleMessage);
+            }
+
+            var actual = testResultEditManager.ComputeTestFingerprint(id);
+            ResultReviewRules.EnsureFingerprint(expectedFingerprint, actual);
         }
 
         private TestRequestDetail ReviewProcess(long Id, ReportStatusType reportStatusType, string note, long recentTestRequestId, bool isDoctorReview)
@@ -663,6 +738,18 @@ namespace LIS.Businesslogic
                 },
                 TestRuns = GetTestRunDetails(testResult)
             };
+
+            if (testResultEditManager != null)
+            {
+                try
+                {
+                    reviewTest.Test.Fingerprint = testResultEditManager.ComputeTestFingerprint(RequestId);
+                }
+                catch (Exception ex)
+                {
+                    logger.LogException(ex);
+                }
+            }
 
             return reviewTest;
         }

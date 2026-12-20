@@ -94,9 +94,10 @@ namespace LIS.Masters.Tests.Notifications
         [TestMethod]
         public void SecureDownload_Rejects_Invalid_Token()
         {
-            if (!IntegrationTestBase.DatabaseAvailable)
+            var decision = TestDatabaseGuard.EvaluateRuntime();
+            if (!decision.IsAllowed || !IntegrationTestBase.DatabaseAvailable)
             {
-                Assert.Inconclusive("Integration database unavailable.");
+                Assert.Inconclusive(decision.Reason ?? "Integration database unavailable.");
             }
 
             if (!TestServiceFactory.TryCreate(out var factory, out var error))
@@ -119,9 +120,10 @@ namespace LIS.Masters.Tests.Notifications
         [TestMethod]
         public void Processor_Does_Not_Retry_Successful_Notification()
         {
-            if (!IntegrationTestBase.DatabaseAvailable)
+            var decision = TestDatabaseGuard.EvaluateRuntime();
+            if (!decision.IsAllowed || !IntegrationTestBase.DatabaseAvailable)
             {
-                Assert.Inconclusive("Integration database unavailable.");
+                Assert.Inconclusive(decision.Reason ?? "Integration database unavailable.");
             }
 
             if (!TestServiceFactory.TryCreate(out var factory, out var error))

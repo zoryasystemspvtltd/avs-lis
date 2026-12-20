@@ -18,14 +18,17 @@ namespace Lis.Api.Controllers.Api
     {
         private ITestRequestDetailsManager testmanager;
         private IPatientDetailsManager manager;
+        private ITestResultEditManager testResultEditManager;
         private ILogger logger;
         public PatientsController(IPatientDetailsManager equipmentManager
             , ILogger Logger
-            , ITestRequestDetailsManager testmanager)
+            , ITestRequestDetailsManager testmanager
+            , ITestResultEditManager testResultEditManager)
         {
             manager = equipmentManager;
             logger = Logger;
             this.testmanager = testmanager;
+            this.testResultEditManager = testResultEditManager;
         }
 
         private ListOptions ApiOption
@@ -83,7 +86,9 @@ namespace Lis.Api.Controllers.Api
         {
             try
             {
-                return manager.Get(ApiOption) ?? new ItemList<TestRequestDetail> { TotalRecord = 0, Items = new List<TestRequestDetail>() };
+                var page = manager.Get(ApiOption) ?? new ItemList<TestRequestDetail> { TotalRecord = 0, Items = new List<TestRequestDetail>() };
+                AttachFingerprints(page);
+                return page;
             }
             catch (Exception e)
             {
@@ -126,13 +131,13 @@ namespace Lis.Api.Controllers.Api
                     if (sample.Status == ReportStatusType.DoctorApproved
                         || sample.Status == ReportStatusType.DoctorRejected)
                     {
-                        testmanager.DoctorReview(sample.Id, sample.Status, sample.Note, sample.RunIndex);
+                        testmanager.DoctorReview(sample.Id, sample.Status, sample.Note, sample.RunIndex, sample.ExpectedFingerprint);
                     }
                     if (sample.Status == ReportStatusType.TechnicianApproved
                         || sample.Status == ReportStatusType.TechnicianRejected
                         || sample.Status == ReportStatusType.New)
                     {
-                        testmanager.TechnicianReview(sample.Id, sample.Status, sample.Note, sample.RunIndex);
+                        testmanager.TechnicianReview(sample.Id, sample.Status, sample.Note, sample.RunIndex, sample.ExpectedFingerprint);
                     }
 
                 }
@@ -143,6 +148,37 @@ namespace Lis.Api.Controllers.Api
             {
                 logger.LogException(e);
                 return Request.CreateResponse(HttpStatusCode.InternalServerError, e.Message);
+            }
+        }
+
+        private void AttachFingerprints(ItemList<TestRequestDetail> page)
+        {
+            if (page?.Items == null || testResultEditManager == null)
+            {
+                return;
+            }
+
+            foreach (var item in page.Items)
+            {
+                if (item == null)
+                {
+                    continue;
+                }
+
+                if (item.ReportStatus != ReportStatusType.ReportGenerated
+                    && item.ReportStatus != ReportStatusType.TechnicianApproved)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    item.Fingerprint = testResultEditManager.ComputeTestFingerprint(item.Id);
+                }
+                catch (System.Exception ex)
+                {
+                    logger.LogException(ex);
+                }
             }
         }
     }

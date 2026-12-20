@@ -1,0 +1,90 @@
+.result-review-page {
+  padding: 5px 10px;
+}
+
+.review-toolbar {
+  margin-bottom: 12px;
+}
+
+.review-toolbar .btn {
+  margin-right: 8px;
+}
+
+.review-toolbar label {
+  margin-right: 12px;
+}
+
+.review-layout {
+  display: flex;
+  align-items: flex-start;
+}
+
+.review-left {
+  width: 280px;
+  flex: 0 0 280px;
+  margin-right: 12px;
+}
+
+.review-right {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.barcode-list {
+  max-height: 520px;
+  overflow: auto;
+  margin-top: 8px;
+}
+
+.barcode-row {
+  padding: 4px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.barcode-row.active {
+  background: #f5f5f5;
+}
+
+.select-all,
+.search-btn {
+  display: block;
+  margin-top: 8px;
+}
+
+.result-value-cell {
+  display: flex;
+  align-items: center;
+}
+
+.calculated-result {
+  background-color: #f7f7f7;
+}
+
+.calc-discrepancy-mark {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 6px;
+  background: #d9534f;
+  flex: 0 0 auto;
+}
+
+.calc-note {
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.unsaved-prompt .btn {
+  margin-left: 8px;
+}
+
+@media (max-width: 767px) {
+  .review-layout {
+    display: block;
+  }
+
+  .review-left {
+    width: auto;
+    margin-right: 0;
+  }
+}

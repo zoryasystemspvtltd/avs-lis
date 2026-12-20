@@ -11,7 +11,7 @@ import { ApplicationCreateComponent, ApplicationEditComponent, ApplicationDetail
 import { UsersListComponent, UsersCreateComponent, UsersEditComponent, UsersDetailsComponent } from './administration/users';
 import { RolesListComponent, RolesCreateComponent, RolesEditComponent, RolesDetailsComponent } from './administration/roles';
 import { MediaFileListComponent } from './_components';
-import { CreateEquipmentComponent, EditEquipmentComponent, ListEquipmentComponent, DetailsEquipmentComponent, ListRawSampleComponent, ListApprovedSampleComponent, ListDoctorSampleComponent, ListRejectedSampleComponent, ListTestedSampleComponent, TechnicianSampleDetailsComponent, RawSampleDetailsComponent, TechnicianSampleSearchComponent, ListQualitySampleComponent, QualityDetailsComponent, EditTestResultsComponent } from './LIS';
+import { CreateEquipmentComponent, EditEquipmentComponent, ListEquipmentComponent, DetailsEquipmentComponent, ListRawSampleComponent, ListApprovedSampleComponent, ListDoctorSampleComponent, ListRejectedSampleComponent, ListTestedSampleComponent, TechnicianSampleDetailsComponent, RawSampleDetailsComponent, TechnicianSampleSearchComponent, ListQualitySampleComponent, QualityDetailsComponent, EditTestResultsComponent, ResultReviewApprovalComponent } from './LIS';
 import { DetailsParameterComponent } from './LIS/EquipmentParamMapping/details-parameter/details-parameter.component';
 import { DoctorSampleDetailsComponent } from './LIS/samples/doctor-details/sample-details.component';
 import { HelpComponent } from './annonimious/help/help.component';
@@ -250,6 +250,7 @@ const appRoutes: Routes = [
     { path: 'rejectedsamples', component: ListRejectedSampleComponent, canActivate: ROUTE_GUARDS },
     { path: 'rejected-samples/:id', component: RejectedSampleDetailsComponent, canActivate: ROUTE_GUARDS },
 
+    { path: 'result-review-approval', component: ResultReviewApprovalComponent, canActivate: ROUTE_GUARDS },
     { path: 'technicianapprovals', component: ListTestedSampleComponent, canActivate: ROUTE_GUARDS },
     { path: 'technicianapprovals/:id', component: TechnicianSampleDetailsComponent, canActivate: ROUTE_GUARDS },
     { path: 'technician-samples/:id', component: TechnicianSampleDetailsComponent, canActivate: ROUTE_GUARDS },

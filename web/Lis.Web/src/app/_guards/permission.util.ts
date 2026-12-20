@@ -26,6 +26,7 @@ export const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   { pattern: /^\/radiology-report-entry(?:\/|$)/, modules: ['RadiologyReportEntry'], menuKey: 'WORKING_BOARD_RADIOLOGY_ENTRY' },
   { pattern: /^\/radiology-doctor-approvals(?:\/|$)/, modules: ['RadiologyDoctorApprovals'], menuKey: 'WORKING_BOARD_RADIOLOGY_APPROVAL' },
   { pattern: /^\/radiology-approved-reports(?:\/|$)/, modules: ['RadiologyDoctorApprovals'], menuKey: 'WORKING_BOARD_RADIOLOGY_APPROVED' },
+  { pattern: /^\/result-review-approval(?:\/|$)/, modules: ['ResultReviewApproval'], menuKey: 'WORKING_BOARD_RESULT_REVIEW', access: 32 },
   { pattern: /^\/doctorapprovals(?:\/|$)/, modules: ['DoctorsApprovals'], menuKey: 'WORKING_BOARD_DOCTOR_APPROVAL' },
   { pattern: /^\/doctor-samples(?:\/|$)/, modules: ['DoctorsApprovals'], menuKey: 'WORKING_BOARD_DOCTOR_APPROVAL' },
   { pattern: /^\/technicianapprovals(?:\/|$)/, modules: ['Reports'], menuKey: 'WORKING_BOARD_TECHNICIAN_APPROVAL' },

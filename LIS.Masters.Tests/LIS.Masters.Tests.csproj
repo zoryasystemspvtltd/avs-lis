@@ -56,6 +56,8 @@
   <ItemGroup>
     <Compile Include="Infrastructure\DatabaseSetup.cs" />
     <Compile Include="Infrastructure\IntegrationTestBase.cs" />
+    <Compile Include="Infrastructure\TestDatabaseGuard.cs" />
+    <Compile Include="Infrastructure\TestDatabaseGuardTests.cs" />
     <Compile Include="Infrastructure\ListOptionsFactory.cs" />
     <Compile Include="Infrastructure\MasterTestDataBuilder.cs" />
     <Compile Include="Infrastructure\TestModuleIdentity.cs" />
@@ -95,6 +97,11 @@
     <Compile Include="Workflows\SampleCollectionDateTimeRulesTests.cs" />
     <Compile Include="Workflows\OperationalDateTimeStandardizationTests.cs" />
     <Compile Include="Workflows\TestResultEditManagerTests.cs" />
+    <Compile Include="Workflows\ResultReviewRulesTests.cs" />
+    <Compile Include="Workflows\ResultReviewManagerTests.cs" />
+    <Compile Include="Workflows\ResultReviewConcurrencyTests.cs" />
+    <Compile Include="Workflows\ExistingApprovalFingerprintTests.cs" />
+    <Compile Include="Workflows\ResultReviewSqlConcurrencyTests.cs" />
     <Compile Include="Masters\PatientMasterManagerTests.cs" />
     <Compile Include="Masters\PatientVisitManagerTests.cs" />
     <Compile Include="Masters\HisParameterAndMappingTests.cs" />
@@ -107,6 +114,7 @@
     <Compile Include="CalculatedParameters\CalculatedParameterEngineTests.cs" />
     <Compile Include="CalculatedParameters\FormulaLibraryTests.cs" />
     <Compile Include="Security\CalculatedFormulaMenuTests.cs" />
+    <Compile Include="Security\ResultReviewAccessTests.cs" />
     <Compile Include="Reports\ReportLayoutConfigurationManagerTests.cs" />
     <Compile Include="Reports\DiagnosticReportPrintSelectionTests.cs" />
     <Compile Include="Reports\ReportTemplateEnginePhase1Tests.cs" />

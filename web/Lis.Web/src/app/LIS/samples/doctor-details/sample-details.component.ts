@@ -110,11 +110,18 @@ export class DoctorSampleDetailsComponent implements OnInit {
   }
 
   authorize(status: number) {
+    const expectedFingerprint = this.item && (this.item.fingerprint || this.item.Fingerprint);
+    if (!expectedFingerprint) {
+      this.alertService.error('The test result has been modified by another user. Please refresh and review the latest result.');
+      return;
+    }
+
     let request = {
       note: this.item.doctorNote,
       status: status,
       id: this.id,
-      runIndex: this.selectedRunIndex
+      runIndex: this.selectedRunIndex,
+      expectedFingerprint: expectedFingerprint
     };
 
 

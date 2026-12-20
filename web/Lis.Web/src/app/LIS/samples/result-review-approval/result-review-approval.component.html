@@ -1,0 +1,138 @@
+<div class="avilis-form-page result-review-page">
+  <h3><span class="glyphicon glyphicon-check"></span> Result Review &amp; Approval</h3>
+  <p class="text-muted" *ngIf="stage">Mode: {{ isTechnicianMode ? 'Technician Approval' : 'Doctor Approval' }}</p>
+  <alert></alert>
+  <hr />
+
+  <div class="review-toolbar">
+    <label *ngIf="context?.requiresStageSelection">
+      Approval stage
+      <select class="form-control input-sm" [ngModel]="stage" (ngModelChange)="changeStage($event)">
+        <option value="Technician">Technician Approval</option>
+        <option value="Doctor">Doctor Approval</option>
+      </select>
+    </label>
+    <button type="button" class="btn btn-primary" *ngIf="isTechnicianMode" (click)="save()" [disabled]="acting || !detail || !detail.canEdit">Save</button>
+    <button type="button" class="btn btn-success" (click)="approve()" [disabled]="acting || !detail">Approve</button>
+    <button type="button" class="btn btn-default" (click)="reject()" [disabled]="acting || !detail || !rejectTestRequestId">Reject</button>
+    <button type="button" class="btn btn-success" (click)="approveSelected()" [disabled]="acting || selectedCount === 0">Approve All Selected</button>
+  </div>
+
+  <div class="unsaved-prompt alert alert-warning" *ngIf="showUnsavedPrompt">
+    Unsaved result corrections will be lost.
+    <button type="button" class="btn btn-xs btn-primary" (click)="confirmSaveAndSwitch()">Save</button>
+    <button type="button" class="btn btn-xs btn-default" (click)="confirmDiscardAndSwitch()">Discard</button>
+    <button type="button" class="btn btn-xs btn-link" (click)="cancelSwitch()">Cancel</button>
+  </div>
+
+  <p class="text-danger" *ngIf="loadError">{{ loadError }}</p>
+  <p *ngIf="loading"><span class="glyphicon glyphicon-refresh glyphicon-spin"></span> Loading...</p>
+
+  <div class="review-layout">
+    <div class="review-left panel panel-default">
+      <div class="panel-heading"><strong>Pending Barcodes</strong></div>
+      <div class="panel-body">
+        <input type="text" class="form-control input-sm" [(ngModel)]="search" (keyup.enter)="refreshPending()" placeholder="Search Barcode" />
+        <button type="button" class="btn btn-xs btn-default search-btn" (click)="refreshPending()">Search</button>
+        <label class="select-all">
+          <input type="checkbox" [checked]="barcodes.length > 0 && selectedCount === barcodes.length" (change)="onSelectAllChange($event)" />
+          Select All
+        </label>
+        <div class="barcode-list">
+          <div class="barcode-row" *ngFor="let row of barcodes" [class.active]="row.sampleNo === activeSampleNo">
+            <input type="checkbox" [checked]="!!selected[row.sampleNo]" (change)="onBarcodeCheck(row.sampleNo, $event)" (click)="$event.stopPropagation()" />
+            <button type="button" class="btn btn-link" (click)="openBarcode(row.sampleNo)">{{ row.sampleNo }}</button>
+            <small class="text-muted">{{ row.patientName }} · {{ row.testCount }} test(s)</small>
+          </div>
+          <p class="text-muted" *ngIf="!loading && barcodes.length === 0">No pending barcodes.</p>
+        </div>
+        <p>Pending: {{ pendingCount }}</p>
+        <p>Selected: {{ selectedCount }}</p>
+      </div>
+    </div>
+
+    <div class="review-right">
+      <div class="panel panel-default" *ngIf="!detail">
+        <div class="panel-body text-muted">Select a barcode to review patient, sample, and result details.</div>
+      </div>
+
+      <div *ngIf="detail">
+        <div class="panel panel-default">
+          <div class="panel-heading"><strong>Patient Information</strong></div>
+          <div class="panel-body">
+            <div class="row">
+              <div class="col-sm-4"><label>Patient ID</label><div>{{ detail.patientId }}</div></div>
+              <div class="col-sm-4"><label>Patient Name</label><div>{{ detail.patientName }}</div></div>
+              <div class="col-sm-4"><label>Age / Gender</label><div>{{ detail.age }} / {{ detail.gender }}</div></div>
+            </div>
+            <div class="row">
+              <div class="col-sm-4"><label>Order No</label><div>{{ detail.invoiceNo }}</div></div>
+              <div class="col-sm-4"><label>Barcode</label><div>{{ detail.sampleNo }}</div></div>
+              <div class="col-sm-4"><label>Specimen</label><div>{{ detail.specimenName || detail.specimenCode || '—' }}</div></div>
+            </div>
+            <div class="row">
+              <div class="col-sm-4"><label>Sample Collection Date</label><div>{{ detail.sampleCollectionDate | date:'dd/MM/yyyy HH:mm' }}</div></div>
+              <div class="col-sm-4"><label>Sample Received Date</label><div>{{ detail.sampleReceivedDate | date:'dd/MM/yyyy HH:mm' }}</div></div>
+              <div class="col-sm-4" *ngIf="detail.tests?.length">
+                <label>Reject test</label>
+                <select class="form-control input-sm" [(ngModel)]="rejectTestRequestId">
+                  <option *ngFor="let test of detail.tests" [ngValue]="test.testRequestId">{{ test.hisTestName }}</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel panel-default" *ngFor="let test of detail.tests">
+          <div class="panel-heading">
+            <strong>{{ test.hisTestName }}</strong>
+            <span class="text-muted"> · {{ test.reportStatusLabel }}</span>
+          </div>
+          <div class="panel-body">
+            <div class="table-responsive">
+              <table class="table table-bordered table-hover">
+                <thead>
+                  <tr>
+                    <th>Parameter</th>
+                    <th>Result</th>
+                    <th>Unit</th>
+                    <th>Range</th>
+                    <th>Flag</th>
+                    <th>Method</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let p of test.parameters" [class.danger]="p.isAbnormal">
+                    <td>
+                      {{ p.parameterName }}
+                      <small class="text-muted" *ngIf="p.isCalculated">Calculated</small>
+                    </td>
+                    <td>
+                      <div class="result-value-cell">
+                        <input type="text" class="form-control input-sm"
+                          [class.calculated-result]="p.isCalculated"
+                          [(ngModel)]="p.resultValue"
+                          [readonly]="isParameterReadonly(p)"
+                          (ngModelChange)="onValueChange(test)" />
+                        <span *ngIf="showDiscrepancy(p)" class="calc-discrepancy-mark" role="img"
+                          [attr.title]="discrepancyText" [attr.aria-label]="discrepancyText"></span>
+                      </div>
+                      <div *ngIf="showDiscrepancy(p)" class="calc-note">
+                        {{ discrepancyText }}
+                        <span *ngIf="p.calculatedValue"> Expected calculated value: {{ p.calculatedValue }}.</span>
+                      </div>
+                    </td>
+                    <td>{{ p.unit }}</td>
+                    <td>{{ p.referenceRange }}</td>
+                    <td><strong [class.text-danger]="p.isAbnormal">{{ p.flag }}</strong></td>
+                    <td>{{ p.method }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -92,6 +92,12 @@
 
                             </tr>
 
+                            <tr *ngIf="hasMenu('ResultReviewApproval','workingboard.resultReview')">
+
+                                <td><span class="glyphicon glyphicon-check nav-icon"></span><a routerLink="/result-review-approval" routerLinkActive="active-menu-link">Result Review & Approval</a></td>
+
+                            </tr>
+
                             <tr *ngIf="hasMenu('Reports','workingboard.approvedSamples') || hasMenu('DoctorsApprovals','workingboard.approvedSamples')">
 
                                 <td><span class="glyphicon glyphicon-thumbs-up nav-icon"></span><a routerLink="/approvedsamples" routerLinkActive="active-menu-link">Approved Samples</a></td>

@@ -428,6 +428,7 @@ export class EditTestResultsComponent implements OnInit, OnDestroy {
     const payload = {
       testResultId: test.testResultId || 0,
       testRequestId: test.testRequestId,
+      expectedFingerprint: test.fingerprint || test.Fingerprint,
       parameters: filledParams
     };
     this.testResultEditService.save(payload).subscribe(
@@ -483,6 +484,7 @@ export class EditTestResultsComponent implements OnInit, OnDestroy {
         reportStatusLabel: t.reportStatusLabel ?? t.ReportStatusLabel,
         resultDate: t.resultDate ?? t.ResultDate,
         canEdit: t.canEdit ?? t.CanEdit,
+        fingerprint: t.fingerprint ?? t.Fingerprint,
         testRequestId: t.testRequestId ?? t.TestRequestId,
         testResultId: t.testResultId ?? t.TestResultId,
         parameters: (t.parameters || t.Parameters || []).map((p: any) => ({
