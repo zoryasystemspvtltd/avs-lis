@@ -60,6 +60,117 @@ namespace Test.COM
                 throw ex;
             }
         }
+
+
+        private string GenerateG21TestMessage()
+        {
+            byte[] data = new byte[1025];
+
+            // Initialize message with spaces.
+            for (int i = 0; i < data.Length; i++)
+                data[i] = (byte)' ';
+
+            // Helper to populate fixed-length fields.
+            Action<int, int, string> SetField = (start, length, value) =>
+            {
+                byte[] bytes = Encoding.ASCII.GetBytes(value);
+
+                if (bytes.Length > length)
+                    throw new Exception("Field exceeds defined length: " + value);
+
+                Array.Copy(bytes, 0, data, start, bytes.Length);
+            };
+
+            // Start
+            data[0] = 0x02;
+
+            // Instrument information
+            SetField(1, 10, "#G21##");
+            SetField(11, 20, "2009/09/19#10:10:35#");
+            SetField(31, 8, "ID:0001#");
+            SetField(39, 9, "NO:00001#");
+            SetField(48, 11, "ABS##limit#");
+
+            // HbA1c NGSP
+            SetField(59, 7, "HbA1c##");
+            SetField(66, 6, "00.0##");
+            SetField(72, 9, "%########");
+            SetField(81, 5, "NGSP#");
+            SetField(86, 1, "*");
+
+            // HbA1c IFCC
+            SetField(87, 7, "HbA1c##");
+            SetField(94, 6, "000.0#");
+            SetField(100, 9, "mmol/mol#");
+            SetField(109, 5, "IFCC#");
+            SetField(114, 1, "*");
+
+            // Fraction records
+            string[,] fractions =
+            {
+        { "HbA1a",  "017#", "0003.1#", "00.3#" },
+        { "HbA1b",  "017#", "0003.1#", "02.3#" },
+        { "HbF",    "048#", "0018.1#", "01.5#" },
+        { "HbLA1c", "048#", "0018.1#", "01.5#" },
+        { "HbA1c",  "048#", "0018.1#", "11.5 " },
+        { "HbP3",   "048#", "0018.1#", "11.5 " },
+        { "HbA0",   "121#", "0128.2#", "86.1#" },
+        { "HbA2",   "121#", "0028.2#", "06.1#" },
+        { "S-wind.","048#", "0018.1#", "11.5 " },
+        { "Unknown","048#", "0018.1#", "11.5 " }
+    };
+
+            for (int i = 0; i < fractions.GetLength(0); i++)
+            {
+                int start = 115 + (i * 27);
+
+                SetField(start, 7, fractions[i, 0]);
+                SetField(start + 8, 4, fractions[i, 1]);
+                SetField(start + 13, 7, fractions[i, 2]);
+                SetField(start + 20, 5, fractions[i, 3]);
+
+                SetField(start + 25, 1, "%");
+                SetField(start + 26, 1, "*");
+            }
+
+            // Software and patient information
+            SetField(385, 8, "1.3.6.A#");
+            SetField(393, 20, "xxxxxxxxxxxxxxxxxxx#");
+            SetField(413, 20, "xxxxxxxxxxxxxxxxxxx#");
+            SetField(433, 4, "024#");
+
+            // Instrument parameters
+            SetField(437, 7, "HbA2/F#");
+            SetField(444, 7, "1.0000#");
+            SetField(451, 7, "+0.5000");
+            SetField(458, 7, "0.5000#");
+            SetField(465, 7, "2.0000#");
+            SetField(472, 5, "40.0#");
+            SetField(477, 6, "05.00#");
+            SetField(483, 6, "1028.2");
+
+            // Graph information
+            SetField(489, 1, "*");
+            SetField(490, 6, "GRAPH#");
+            SetField(496, 4, "020#");
+            SetField(500, 4, "066#");
+            SetField(504, 4, "086#");
+            SetField(508, 4, "240#");
+            SetField(512, 4, "260#");
+            SetField(516, 4, "300#");
+            SetField(520, 4, "020#");
+
+            // Graph data: 500 placeholder bytes.
+            // Actual analyzer graph data will differ.
+            for (int i = 524; i < 1024; i++)
+                data[i] = (byte)'0';
+
+            // End
+            data[1024] = 0x03;
+
+            return data.ToString();
+        }
+
         private async Task TCP_HL7SendData()
         {
             try
@@ -226,7 +337,7 @@ namespace Test.COM
         {
             if (rdbSerialPort.Checked)
             {
-                var response = ReplaceSpecialCharecter(textBox1.Text, false);
+                var response = ReplaceSpecialCharecter(GenerateG21TestMessage(), false);
                 port.Write(response);
                 var text = ReplaceSpecialCharecter(response, false);
                 Logger.LogInstance.LogInfo("Write :" + text);
@@ -307,7 +418,7 @@ namespace Test.COM
             txtPortNo.Visible = false;
             label1.Visible = true;
             comboBox1.Visible = true;
-           
+
         }
 
         private void rdbTCPIP_CheckedChanged(object sender, EventArgs e)

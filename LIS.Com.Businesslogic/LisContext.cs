@@ -75,6 +75,9 @@ namespace LIS.Com.Businesslogic
         {
             switch (type)
             {
+                case EquipmentType.G21:
+                    this.Command = new G21SerialCommand(settings);
+                    break;
                 default:
                     throw new NotImplementedException();
             }

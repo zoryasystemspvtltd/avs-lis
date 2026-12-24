@@ -64,3 +64,7 @@
 /.vs/CopilotSnapshots/92A2ADC57C3F084F8D6821FF219CDBAD
 /LIS.Masters.Tests/.vs/LIS.Masters.Tests.csproj.dtbcache.json
 /.vs/CopilotSnapshots
+/LisConsole/bin/Release
+/LisConsole/bin/Debug/log
+/LisConsole/bin/Debug
+/LisConsole/obj

@@ -6,6 +6,7 @@ namespace LIS.Com.Businesslogic
     {
         Metis6000 = 0,
         ErbaH560 = 1,
-        EMA200 = 2
+        EMA200 = 2,
+        G21 = 3
     }
 }
