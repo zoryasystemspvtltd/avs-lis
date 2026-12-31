@@ -36,7 +36,7 @@ namespace Test.COM
                         DataBits = 8,
                         StopBits = (StopBits)1,
                         Parity = (Parity)0
-                    };
+                    };                    
                     port.Open();
                     port.DataReceived += Port_DataReceived;
                     port.DiscardOutBuffer();
@@ -62,7 +62,7 @@ namespace Test.COM
         }
 
 
-        private string GenerateG21TestMessage()
+        private byte[] GenerateG21TestMessage()
         {
             byte[] data = new byte[1025];
 
@@ -167,8 +167,8 @@ namespace Test.COM
 
             // End
             data[1024] = 0x03;
-
-            return data.ToString();
+           
+            return data;
         }
 
         private async Task TCP_HL7SendData()
@@ -337,7 +337,10 @@ namespace Test.COM
         {
             if (rdbSerialPort.Checked)
             {
-                var response = ReplaceSpecialCharecter(GenerateG21TestMessage(), false);
+                var data = textBox1.Text;
+                //string result = Encoding.ASCII.GetString(data);
+                var response = ReplaceSpecialCharecter(data, false);
+                Logger.LogInstance.LogDebug("Write :" + response);
                 port.Write(response);
                 var text = ReplaceSpecialCharecter(response, false);
                 Logger.LogInstance.LogInfo("Write :" + text);

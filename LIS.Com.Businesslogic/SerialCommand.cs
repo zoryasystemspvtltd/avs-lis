@@ -55,7 +55,7 @@ namespace LIS.Com.Businesslogic
                     BaudRate = settings.BaudRate,
                     DataBits = settings.DataBits,
                     StopBits = (StopBits)settings.StopBits,
-                    Parity = (Parity)settings.Parity
+                    Parity = (Parity)settings.Parity                   
                 };
                 port.DataReceived += Port_DataReceived;
                 if (!port.IsOpen)

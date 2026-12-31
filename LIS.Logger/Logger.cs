@@ -230,8 +230,9 @@ namespace LIS.Logger
         /// <param name="message">Custom information message.</param>
         public void LogInfo(string message)
         {
-            message = ReplaceSpecialCharecter(message);
+            message = ReplaceSpecialCharecter(message);            
             log.Info(message);
+           
 #if DEBUG
             Debug.WriteLine(message);
 #endif
@@ -245,7 +246,7 @@ namespace LIS.Logger
         public void LogInfo(string format, params object[] args)
         {
             string message = string.Format(CultureInfo.InvariantCulture, format, args);
-            message = ReplaceSpecialCharecter(message);
+            //message = ReplaceSpecialCharecter(message);
             LogInfo(message);
         }
         #endregion
@@ -272,7 +273,7 @@ namespace LIS.Logger
         public void LogDebug(string format, params object[] args)
         {
             string message = string.Format(CultureInfo.InvariantCulture, format, args);
-            message = ReplaceSpecialCharecter(message);
+            //message = ReplaceSpecialCharecter(message);
             LogDebug(message);
         }
         #endregion
